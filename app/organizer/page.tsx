@@ -34,20 +34,23 @@ async function Organizer({
     Record<string, string | string[] | undefined>
   >;
 }) {
-  const { supabase, role } = await requireStaff(true);
+  const { supabase, role, user } = await requireStaff(true);
   const { event: id, page } = await searchParams;
 
   const pageNumber =
     typeof page === "string" && /^\d{1,6}$/.test(page)
       ? Math.max(1, Number(page))
       : 1;
+    const eventsQuery = supabase
+    .from("events")
+    .select(eventFields);
 
+  if (role === "organizer") {
+    eventsQuery.eq("created_by", user.id);
+  }
   const [events, attendance] = await Promise.all([
-    supabase
-      .from("events")
-      .select(eventFields)
-      .order("starts_at", { ascending: false }),
-
+        eventsQuery.order("starts_at", { ascending: false }),
+    
     typeof id === "string" && uuid.test(id)
       ? supabase
           .from("team_members")

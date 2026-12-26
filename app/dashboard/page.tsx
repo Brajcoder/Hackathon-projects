@@ -65,8 +65,11 @@ async function Events({
     typeof params.type === "string" ? params.type : "all";
 
   const supabase = await createClient();
-  const now = new Date();
 
+  const now = new Date();
+  const nowISO = now.toISOString();
+
+  // Fetch events and authentication simultaneously.
   const query = supabase
     .from("events")
     .select(eventFields)
@@ -75,34 +78,92 @@ async function Events({
   const [result, auth] = await Promise.all([
     (
       past
-        ? query.lt("ends_at", now.toISOString())
-        : query.gte("ends_at", now.toISOString())
+        ? query.lt("ends_at", nowISO)
+        : query.gte("ends_at", nowISO)
     ).order("starts_at", { ascending: !past }),
 
     supabase.auth.getUser(),
   ]);
 
-  const user = auth.data.user;
-
-  // Fetch only the logged-in user's staff role.
-  let staffRole: string | undefined;
-
-  if (user) {
-    const { data: staff, error: staffError } = await supabase
-      .from("eventhub_staff")
-      .select("role")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (staffError) {
-      console.error("Staff role lookup failed:", staffError.message);
-    } else {
-      staffRole = staff?.role;
-    }
+  if (result.error) {
+    console.error("Dashboard events lookup failed:", result.error.message);
   }
 
+  if (auth.error) {
+    console.error("Dashboard authentication lookup failed:", auth.error.message);
+  }
+
+  const user = auth.data.user;
   const events = result.data ?? [];
 
+  // Collect event IDs for feedback lookup.
+  const eventIds = events.map((event) => event.id);
+
+  // Staff role and feedback are independent after the event query.
+  // Fetch both simultaneously instead of waiting for one after another.
+  const staffPromise = user
+    ? supabase
+        .from("eventhub_staff")
+        .select("role")
+        .eq("user_id", user.id)
+        .maybeSingle()
+    : Promise.resolve(null);
+
+  const feedbackPromise =
+    eventIds.length > 0
+      ? supabase
+          .from("event_feedback")
+          .select("event_id, rating")
+          .in("event_id", eventIds)
+          .eq("status", "visible")
+      : Promise.resolve(null);
+
+  const [staffResult, feedbackResult] = await Promise.all([
+    staffPromise,
+    feedbackPromise,
+  ]);
+
+  let staffRole: string | undefined;
+
+  if (staffResult?.error) {
+    console.error(
+      "Staff role lookup failed:",
+      staffResult.error.message
+    );
+  } else {
+    staffRole = staffResult?.data?.role;
+  }
+
+  const feedbackData = feedbackResult?.data ?? [];
+
+  if (feedbackResult?.error) {
+    console.error(
+      "Event feedback lookup failed:",
+      feedbackResult.error.message
+    );
+  }
+
+  // Calculate average rating and review count for each event.
+  const feedbackSummary = new Map<
+    string,
+    { total: number; count: number; average: number }
+  >();
+
+  for (const feedback of feedbackData) {
+    const existing = feedbackSummary.get(feedback.event_id) ?? {
+      total: 0,
+      count: 0,
+      average: 0,
+    };
+
+    existing.total += feedback.rating;
+    existing.count += 1;
+    existing.average = existing.total / existing.count;
+
+    feedbackSummary.set(feedback.event_id, existing);
+  }
+
+  // Apply event category filters.
   const filteredEvents = events.filter((event) => {
     const searchable = [
       event.category,
@@ -329,6 +390,8 @@ async function Events({
                 event.title
               );
 
+              const summary = feedbackSummary.get(event.id);
+
               return (
                 <article
                   className="eh-card eh-modern-card"
@@ -371,6 +434,49 @@ async function Events({
                     </div>
 
                     <h3>{event.title}</h3>
+
+                    <div
+                      className="eh-event-rating"
+                      aria-label={
+                        summary
+                          ? `Rated ${summary.average.toFixed(1)} out of 5 from ${summary.count} reviews`
+                          : "No reviews yet"
+                      }
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        margin: "8px 0 12px",
+                        fontSize: "13px",
+                      }}
+                    >
+                      {summary ? (
+                        <>
+                          <span
+                            style={{
+                              color: "#F5B942",
+                              letterSpacing: "2px",
+                            }}
+                          >
+                            {"★".repeat(Math.round(summary.average))}
+                            {"☆".repeat(5 - Math.round(summary.average))}
+                          </span>
+
+                          <strong>
+                            {summary.average.toFixed(1)}/5
+                          </strong>
+
+                          <span style={{ opacity: 0.65 }}>
+                            ({summary.count}{" "}
+                            {summary.count === 1 ? "review" : "reviews"})
+                          </span>
+                        </>
+                      ) : (
+                        <span style={{ opacity: 0.6 }}>
+                          ☆☆☆☆☆ No reviews yet
+                        </span>
+                      )}
+                    </div>
 
                     <p className="eh-event-description">
                       {event.description}

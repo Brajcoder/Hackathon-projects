@@ -5,10 +5,35 @@ import { EventShell } from "@/app/components/EventShell";
 import { requireStaff } from "@/lib/events";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-function getCurrentTimestamp() {
-  return Date.now();
-}
 export const dynamic = "force-dynamic";
+
+type EventRow = {
+  id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  published: boolean;
+};
+
+type RegistrationAnalyticsRow = {
+  id: string;
+  event_id: string;
+  status: string;
+  team_members: {
+    id: string;
+    checked_in_at: string | null;
+    status: string;
+  }[];
+};
+
+type FeedbackDashboardRow = {
+  id: string;
+  event_id: string;
+  rating: number;
+  review: string;
+  status: string;
+  created_at: string;
+};
 
 function StatCard({
   title,
@@ -42,6 +67,9 @@ function readableAction(action: string) {
     waitlist_joined: "Student joined waitlist",
     waitlist_promoted: "Waitlist entry promoted",
     waitlist_cancelled: "Waitlist entry cancelled",
+    event_feedback_submitted: "New event feedback submitted",
+    event_feedback_hidden: "Feedback review hidden",
+    event_feedback_restored: "Feedback review restored",
   };
 
   return (
@@ -50,6 +78,19 @@ function readableAction(action: string) {
       .replaceAll("_", " ")
       .replace(/\b\w/g, (letter) => letter.toUpperCase())
   );
+}
+
+function formatDate(value: string) {
+  return new Date(value).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
+}
+
+function csvValue(value: string | number) {
+  return `"${String(value).replaceAll('"', '""')}"`;
 }
 
 export default async function AdminDashboard() {
@@ -63,6 +104,7 @@ export default async function AdminDashboard() {
     eventResult,
     publishedResult,
     registrationsResult,
+    registrationDetailsResult,
     attendanceResult,
     activeMembersResult,
     usersResult,
@@ -70,10 +112,12 @@ export default async function AdminDashboard() {
     waitingResult,
     promotedResult,
     cancelledWaitlistResult,
+    feedbackResult,
   ] = await Promise.all([
     admin
       .from("events")
-      .select("id,starts_at,ends_at,published"),
+      .select("id,title,starts_at,ends_at,published")
+      .order("starts_at", { ascending: false }),
 
     admin
       .from("events")
@@ -84,6 +128,19 @@ export default async function AdminDashboard() {
       .from("registrations")
       .select("id", { count: "exact", head: true })
       .eq("status", "active"),
+
+    admin
+      .from("registrations")
+      .select(`
+        id,
+        event_id,
+        status,
+        team_members (
+          id,
+          checked_in_at,
+          status
+        )
+      `),
 
     admin
       .from("team_members")
@@ -121,11 +178,24 @@ export default async function AdminDashboard() {
       .from("event_waitlist")
       .select("id", { count: "exact", head: true })
       .eq("status", "cancelled"),
+
+    admin
+      .from("event_feedback")
+      .select("id,event_id,rating,review,status,created_at")
+      .order("created_at", { ascending: false }),
   ]);
 
-  const events = eventResult.data ?? [];
-  const now = getCurrentTimestamp();
+  const events = (eventResult.data ?? []) as EventRow[];
 
+  const registrations = (registrationDetailsResult.data ??
+    []) as unknown as RegistrationAnalyticsRow[];
+
+  const feedback = (feedbackResult.data ??
+    []) as FeedbackDashboardRow[];
+
+  // Server Component: current time is evaluated once per request.
+// eslint-disable-next-line react-hooks/purity
+const now = Date.now();
   const upcomingEvents = events.filter(
     (event) =>
       event.published &&
@@ -154,6 +224,132 @@ export default async function AdminDashboard() {
   const waitingCount = waitingResult.count ?? 0;
   const promotedCount = promotedResult.count ?? 0;
   const cancelledWaitlistCount = cancelledWaitlistResult.count ?? 0;
+
+  // Feedback analytics
+  const visibleFeedback = feedback.filter(
+    (item) => item.status === "visible"
+  );
+
+  const hiddenFeedback = feedback.filter(
+    (item) => item.status === "hidden"
+  );
+
+  const totalFeedbackRating = visibleFeedback.reduce(
+    (sum, item) => sum + item.rating,
+    0
+  );
+
+  const averageFeedbackRating = visibleFeedback.length
+    ? (totalFeedbackRating / visibleFeedback.length).toFixed(1)
+    : "—";
+
+  const fiveStarCount = visibleFeedback.filter(
+    (item) => item.rating === 5
+  ).length;
+
+  const fiveStarPercentage = visibleFeedback.length
+    ? Math.round((fiveStarCount / visibleFeedback.length) * 100)
+    : 0;
+
+  const ratingDistribution = [5, 4, 3, 2, 1].map((rating) => ({
+    rating,
+    count: visibleFeedback.filter((item) => item.rating === rating).length,
+  }));
+
+  // Event-wise analytics
+  const eventTitles = new Map(
+    events.map((event) => [event.id, event.title])
+  );
+
+  const eventAnalytics = events.map((event) => {
+    const eventRegistrations = registrations.filter(
+      (registration) =>
+        registration.event_id === event.id &&
+        registration.status === "active"
+    );
+
+    const activeEventMembers = eventRegistrations.flatMap(
+      (registration) =>
+        registration.team_members.filter(
+          (member) => member.status === "active"
+        )
+    );
+
+    const checkedInEventMembers = activeEventMembers.filter(
+      (member) => Boolean(member.checked_in_at)
+    ).length;
+
+    const eventReviews = visibleFeedback.filter(
+      (item) => item.event_id === event.id
+    );
+
+    const eventAverageRating = eventReviews.length
+      ? eventReviews.reduce((sum, item) => sum + item.rating, 0) /
+        eventReviews.length
+      : 0;
+
+    const eventAttendance = activeEventMembers.length
+      ? Math.round(
+          (checkedInEventMembers / activeEventMembers.length) * 100
+        )
+      : 0;
+
+    return {
+      id: event.id,
+      title: event.title,
+      starts_at: event.starts_at,
+      published: event.published,
+      registrations: eventRegistrations.length,
+      activeMembers: activeEventMembers.length,
+      checkedIn: checkedInEventMembers,
+      attendance: eventAttendance,
+      reviews: eventReviews.length,
+      averageRating: eventAverageRating,
+    };
+  });
+
+  const popularEvents = [...eventAnalytics]
+    .sort((a, b) => b.registrations - a.registrations)
+    .slice(0, 5);
+
+  const topRatedEvents = [...eventAnalytics]
+    .filter((event) => event.reviews > 0)
+    .sort((a, b) => b.averageRating - a.averageRating)
+    .slice(0, 4);
+
+  // CSV report
+  const csvRows = [
+    [
+      "Event",
+      "Status",
+      "Event Date",
+      "Active Registrations",
+      "Active Members",
+      "Checked-in Members",
+      "Attendance Percentage",
+      "Visible Reviews",
+      "Average Rating",
+    ].map(csvValue).join(","),
+    ...eventAnalytics.map((event) =>
+      [
+        event.title,
+        event.published ? "Published" : "Unpublished",
+        formatDate(event.starts_at),
+        event.registrations,
+        event.activeMembers,
+        event.checkedIn,
+        `${event.attendance}%`,
+        event.reviews,
+        event.reviews ? event.averageRating.toFixed(1) : "No ratings",
+      ]
+        .map(csvValue)
+        .join(",")
+    ),
+  ];
+
+  const csvContent = encodeURIComponent(
+    "\uFEFF" + csvRows.join("\r\n")
+  );
 
   const stats = [
     {
@@ -218,6 +414,27 @@ export default async function AdminDashboard() {
     },
   ];
 
+  // Feedback summary by event
+  const eventFeedbackStats = new Map<
+    string,
+    { title: string; count: number; totalRating: number }
+  >();
+
+  for (const item of visibleFeedback) {
+    const title = eventTitles.get(item.event_id) ?? "Unknown event";
+
+    const current = eventFeedbackStats.get(item.event_id) ?? {
+      title,
+      count: 0,
+      totalRating: 0,
+    };
+
+    current.count += 1;
+    current.totalRating += item.rating;
+
+    eventFeedbackStats.set(item.event_id, current);
+  }
+
   return (
     <EventShell staff={role}>
       <section className="admin-page-heading">
@@ -231,6 +448,7 @@ export default async function AdminDashboard() {
         </div>
       </section>
 
+      {/* Platform overview */}
       <section className="admin-dashboard-section">
         <div className="admin-section-heading">
           <div>
@@ -246,6 +464,7 @@ export default async function AdminDashboard() {
         </div>
       </section>
 
+      {/* Overall attendance */}
       <section className="eh-panel admin-analytics-panel">
         <div className="admin-section-heading">
           <div>
@@ -286,6 +505,338 @@ export default async function AdminDashboard() {
         </div>
       </section>
 
+      {/* Event-wise performance */}
+      <section className="admin-dashboard-section">
+        <div className="admin-section-heading">
+          <div>
+            <h2>Event-wise Performance</h2>
+            <p>
+              Compare registrations, attendance and student feedback
+              across your events.
+            </p>
+          </div>
+
+          <a
+            href={`data:text/csv;charset=utf-8,${csvContent}`}
+            download="eventhub-event-analytics.csv"
+            className="eh-button eh-button-secondary"
+          >
+            Download CSV ↓
+          </a>
+        </div>
+
+        {eventResult.error || registrationDetailsResult.error ? (
+          <div className="eh-panel">
+            <p>Event performance data is currently unavailable.</p>
+          </div>
+        ) : eventAnalytics.length === 0 ? (
+          <div className="eh-panel">
+            <p>No events available for analytics yet.</p>
+          </div>
+        ) : (
+          <div className="eh-panel" style={{ overflowX: "auto" }}>
+            <table
+              style={{
+                width: "100%",
+                borderCollapse: "collapse",
+                minWidth: "760px",
+              }}
+            >
+              <thead>
+                <tr style={{ textAlign: "left" }}>
+                  {[
+                    "Event",
+                    "Registrations",
+                    "Attendance",
+                    "Reviews",
+                    "Avg. Rating",
+                    "Status",
+                  ].map((heading) => (
+                    <th
+                      key={heading}
+                      style={{
+                        padding: "14px 12px",
+                        borderBottom: "1px solid rgba(255,255,255,0.12)",
+                      }}
+                    >
+                      {heading}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+
+              <tbody>
+                {eventAnalytics.map((event) => (
+                  <tr key={event.id}>
+                    <td style={{ padding: "14px 12px" }}>
+                      <strong>{event.title}</strong>
+                      <small
+                        className="eh-muted"
+                        style={{ display: "block", marginTop: "5px" }}
+                      >
+                        {formatDate(event.starts_at)}
+                      </small>
+                    </td>
+
+                    <td style={{ padding: "14px 12px" }}>
+                      {event.registrations}
+                    </td>
+
+                    <td style={{ padding: "14px 12px", minWidth: "150px" }}>
+                      <strong>{event.attendance}%</strong>
+                      <small
+                        className="eh-muted"
+                        style={{ display: "block", marginTop: "4px" }}
+                      >
+                        {event.checkedIn}/{event.activeMembers} members
+                      </small>
+                      <div
+                        style={{
+                          height: "6px",
+                          marginTop: "7px",
+                          borderRadius: "20px",
+                          background: "rgba(255,255,255,0.08)",
+                          overflow: "hidden",
+                        }}
+                      >
+                        <div
+                          style={{
+                            height: "100%",
+                            width: `${event.attendance}%`,
+                            background:
+                              "linear-gradient(90deg, #8b5cf6, #38bdf8)",
+                            borderRadius: "20px",
+                          }}
+                        />
+                      </div>
+                    </td>
+
+                    <td style={{ padding: "14px 12px" }}>
+                      {event.reviews}
+                    </td>
+
+                    <td style={{ padding: "14px 12px" }}>
+                      {event.reviews
+                        ? `★ ${event.averageRating.toFixed(1)}`
+                        : "—"}
+                    </td>
+
+                    <td style={{ padding: "14px 12px" }}>
+                      {event.published ? "Published" : "Unpublished"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Popular events */}
+      <section className="admin-dashboard-section">
+        <div className="admin-section-heading">
+          <div>
+            <h2>Most Popular Events</h2>
+            <p>Events ranked by active registrations.</p>
+          </div>
+        </div>
+
+        <div className="eh-panel">
+          {popularEvents.length === 0 ? (
+            <p>No event data available yet.</p>
+          ) : (
+            popularEvents.map((event, index) => (
+              <div
+                key={event.id}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "16px",
+                  padding: "13px 0",
+                  borderBottom:
+                    index === popularEvents.length - 1
+                      ? "none"
+                      : "1px solid rgba(255,255,255,0.08)",
+                }}
+              >
+                <div>
+                  <strong>
+                    {index + 1}. {event.title}
+                  </strong>
+                  <p className="eh-muted" style={{ marginTop: "5px" }}>
+                    {event.registrations} active registrations
+                  </p>
+                </div>
+
+                <strong>{event.registrations}</strong>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* Feedback analytics */}
+      <section className="admin-dashboard-section">
+        <div className="admin-section-heading">
+          <div>
+            <h2>Feedback & Student Satisfaction</h2>
+            <p>
+              Understand how students rate their event experiences.
+            </p>
+          </div>
+
+          <Link
+            href="/admin/feedback"
+            className="eh-button eh-button-secondary"
+          >
+            Manage Reviews →
+          </Link>
+        </div>
+
+        {feedbackResult.error ? (
+          <div className="eh-panel">
+            <p>Feedback analytics are currently unavailable.</p>
+          </div>
+        ) : (
+          <>
+            <div className="admin-stats-grid">
+              <StatCard
+                title="Total Reviews"
+                value={String(feedback.length)}
+                description="All submitted student reviews"
+              />
+
+              <StatCard
+                title="Average Rating"
+                value={`${averageFeedbackRating} / 5`}
+                description="Average of visible reviews"
+              />
+
+              <StatCard
+                title="Visible Reviews"
+                value={String(visibleFeedback.length)}
+                description="Currently displayed publicly"
+              />
+
+              <StatCard
+                title="Hidden Reviews"
+                value={String(hiddenFeedback.length)}
+                description="Hidden by admin moderation"
+              />
+
+              <StatCard
+                title="5-Star Reviews"
+                value={`${fiveStarPercentage}%`}
+                description={`${fiveStarCount} five-star reviews`}
+              />
+            </div>
+
+            <div
+              className="eh-grid"
+              style={{ marginTop: "20px" }}
+            >
+              <section className="eh-panel">
+                <h3>Rating Distribution</h3>
+                <p className="eh-muted">
+                  Breakdown of visible student ratings.
+                </p>
+
+                {ratingDistribution.map((item) => {
+                  const percentage = visibleFeedback.length
+                    ? Math.round(
+                        (item.count / visibleFeedback.length) * 100
+                      )
+                    : 0;
+
+                  return (
+                    <div
+                      key={item.rating}
+                      style={{ marginTop: "14px" }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          gap: "12px",
+                          marginBottom: "6px",
+                        }}
+                      >
+                        <strong>{item.rating} ★</strong>
+                        <span className="eh-muted">
+                          {item.count} ({percentage}%)
+                        </span>
+                      </div>
+
+                      <div
+                        style={{
+                          height: "8px",
+                          borderRadius: "20px",
+                          background: "rgba(255,255,255,0.08)",
+                          overflow: "hidden",
+                        }}
+                      >
+                        <div
+                          style={{
+                            height: "100%",
+                            width: `${percentage}%`,
+                            borderRadius: "20px",
+                            background:
+                              "linear-gradient(90deg, #8b5cf6, #38bdf8)",
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </section>
+
+              <section className="eh-panel">
+                <h3>Top Rated Events</h3>
+                <p className="eh-muted">
+                  Events ranked by average visible rating.
+                </p>
+
+                {!topRatedEvents.length ? (
+                  <p style={{ marginTop: "18px" }}>
+                    No event ratings available yet.
+                  </p>
+                ) : (
+                  <div style={{ marginTop: "14px" }}>
+                    {topRatedEvents.map((item, index) => (
+                      <div
+                        key={item.id}
+                        style={{
+                          padding: "12px 0",
+                          borderBottom:
+                            index === topRatedEvents.length - 1
+                              ? "none"
+                              : "1px solid rgba(255,255,255,0.08)",
+                        }}
+                      >
+                        <strong>{item.title}</strong>
+                        <p
+                          style={{
+                            color: "#f5c45e",
+                            margin: "5px 0",
+                          }}
+                        >
+                          ★ {item.averageRating.toFixed(1)} / 5
+                        </p>
+                        <small className="eh-muted">
+                          {item.reviews} visible reviews
+                        </small>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* Quick actions */}
       <section className="eh-panel admin-quick-actions">
         <div className="admin-section-heading">
           <div>
@@ -325,29 +876,48 @@ export default async function AdminDashboard() {
             <b>Manage Waitlist →</b>
           </Link>
 
-          <Link href="/check-in" className="admin-action-card">
+          <Link href="/admin/feedback" className="admin-action-card">
             <span>05</span>
+            <strong>Feedback & Reviews</strong>
+            <small>
+              Monitor ratings, student reviews and satisfaction
+            </small>
+            <b>Manage Feedback →</b>
+          </Link>
+
+          <Link href="/check-in" className="admin-action-card">
+            <span>06</span>
             <strong>Venue Check-in</strong>
             <small>Verify attendee passes and attendance</small>
             <b>Open Check-in →</b>
           </Link>
 
           <Link href="/dashboard" className="admin-action-card">
-            <span>06</span>
+            <span>07</span>
             <strong>Explore Events</strong>
             <small>View the student event experience</small>
             <b>View Events →</b>
           </Link>
 
           <Link href="/organizer" className="admin-action-card">
-            <span>07</span>
+            <span>08</span>
             <strong>Create Event</strong>
             <small>Add a new event to EventHub</small>
             <b>Create Now →</b>
           </Link>
+
+          <Link href="/admin/reports" className="admin-action-card">
+            <span>09</span>
+            <strong>Reports & Data Export</strong>
+            <small>
+              View registration, participant, attendance and feedback reports
+            </small>
+            <b>View Reports →</b>
+          </Link>
         </div>
       </section>
 
+      {/* Recent activity */}
       <section className="eh-panel admin-activity-panel">
         <div className="admin-section-heading">
           <div>

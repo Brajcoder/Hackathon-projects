@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useActionState, useState } from "react";
@@ -28,13 +27,15 @@ export function TeamForm({
   const [nextMember, setNextMember] = useState(1);
 
   function addMember() {
-    if (members.length >= maxMembers) return;
+    if (pending || members.length >= maxMembers) return;
+
     setMembers((current) => [...current, nextMember]);
     setNextMember((current) => current + 1);
   }
 
   function removeMember(id: number) {
-    if (members.length <= 1) return;
+    if (pending || members.length <= 1) return;
+
     setMembers((current) => current.filter((member) => member !== id));
   }
 
@@ -44,7 +45,7 @@ export function TeamForm({
 
       <p>
         {waitlist
-          ? "This event is currently full. Join the queue and we'll notify you if seats become available."
+          ? "A waitlist is currently active for this event. Join the queue and we'll notify you when your team can be registered."
           : "Enter your team name and attendee details below."}
       </p>
 
@@ -55,6 +56,7 @@ export function TeamForm({
         type="text"
         maxLength={100}
         required
+        disabled={pending}
         placeholder="Enter your team name"
       />
 
@@ -64,11 +66,13 @@ export function TeamForm({
         <section className="eh-member-fields" key={member}>
           <div className="eh-row">
             <strong>Attendee {index + 1}</strong>
+
             {members.length > 1 && (
               <button
                 type="button"
                 className="eh-button eh-button-secondary"
                 onClick={() => removeMember(member)}
+                disabled={pending}
               >
                 Remove
               </button>
@@ -83,6 +87,7 @@ export function TeamForm({
             required
             minLength={2}
             maxLength={100}
+            disabled={pending}
             defaultValue={index === 0 ? name : ""}
             placeholder="Attendee name"
           />
@@ -94,6 +99,7 @@ export function TeamForm({
             type="email"
             required
             maxLength={254}
+            disabled={pending}
             defaultValue={index === 0 ? email : ""}
             placeholder="attendee@example.com"
           />
@@ -105,13 +111,14 @@ export function TeamForm({
           type="button"
           className="eh-button eh-button-secondary"
           onClick={addMember}
+          disabled={pending}
         >
           + Add attendee
         </button>
       )}
 
       {message && (
-        <p className="eh-notice" role="alert">
+        <p className="eh-notice" role="alert" aria-live="polite">
           {message}
         </p>
       )}
@@ -126,6 +133,7 @@ export function TeamForm({
 
       <p className="eh-muted">
         {members.length} attendee{members.length === 1 ? "" : "s"} added
+        {waitlist ? " · Maximum 20 attendees" : ""}
       </p>
     </form>
   );

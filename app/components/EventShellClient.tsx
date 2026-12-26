@@ -106,6 +106,9 @@ export function EventShellClient({
               <Link href="/my-achievements" className="eh-nav-link">
                 My achievements
               </Link>
+              <Link href="/my-feedback" className="eh-nav-link">
+                My Feedback
+              </Link>
               <NotificationLink unreadCount={unreadCount} />
               <SignOutButton onSignOut={handleSignOut} />
             </>
@@ -127,6 +130,9 @@ export function EventShellClient({
               </Link>
               <Link href="/admin/waitlist" className="eh-nav-link">
                 Waitlist
+              </Link>
+              <Link href="/admin/feedback" className="eh-nav-link">
+                Feedback & Reviews
               </Link>
               <Link href="/check-in" className="eh-nav-link">
                 Check-in
