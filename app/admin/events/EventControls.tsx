@@ -28,7 +28,7 @@ export function EventControls({ eventId, published }: Props) {
 
   function removeEvent() {
     const confirmed = window.confirm(
-      "Are you sure you want to delete this event? Events with registrations or certificates cannot be deleted."
+      "Delete this event permanently?\n\nOnly events without registrations, certificates, check-ins, feedback, waitlist entries or flagged scans can be deleted.\n\nExisting audit history will be preserved."
     );
 
     if (!confirmed) return;
@@ -69,11 +69,15 @@ export function EventControls({ eventId, published }: Props) {
         onClick={removeEvent}
         disabled={pending}
       >
-        Delete
+        {pending ? "Please wait..." : "Delete"}
       </button>
 
       {message && (
-        <p className="admin-action-message" role="status">
+        <p
+          className="admin-action-message"
+          role="status"
+          aria-live="polite"
+        >
           {message}
         </p>
       )}

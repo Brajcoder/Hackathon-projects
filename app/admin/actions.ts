@@ -120,7 +120,6 @@ export async function setEventPublished(
     },
   });
 
-  // Notify registered students when an event is unpublished.
   if (!published && event.published) {
     await notifyEventRegistrants({
       eventId,
@@ -166,86 +165,49 @@ export async function deleteEvent(
 
   const admin = createAdminClient();
 
-  const { data: event, error: eventError } = await admin
-    .from("events")
-    .select("id,title")
-    .eq("id", eventId)
-    .maybeSingle();
-
-  if (eventError || !event) {
-    return {
-      success: false,
-      message: "Could not find this event.",
-    };
-  }
-
-  const [registrations, members, certificates] = await Promise.all([
-    admin
-      .from("registrations")
-      .select("id", { count: "exact", head: true })
-      .eq("event_id", eventId),
-
-    admin
-      .from("team_members")
-      .select("id", { count: "exact", head: true })
-      .eq("event_id", eventId),
-
-    admin
-      .from("certificates")
-      .select("id", { count: "exact", head: true })
-      .eq("event_id", eventId),
-  ]);
-
-  if (registrations.error || members.error || certificates.error) {
-    console.error(
-      "Event deletion check failed:",
-      registrations.error || members.error || certificates.error
-    );
-
-    return {
-      success: false,
-      message: "Could not verify event records. Please try again.",
-    };
-  }
-
-  const linkedRecords =
-    (registrations.count ?? 0) +
-    (members.count ?? 0) +
-    (certificates.count ?? 0);
-
-  if (linkedRecords > 0) {
-    return {
-      success: false,
-      message:
-        "This event has registrations, attendees or certificates. Unpublish it instead to protect existing records.",
-    };
-  }
-
-  const { error } = await admin
-    .from("events")
-    .delete()
-    .eq("id", eventId);
+  const { data, error } = await admin.rpc(
+    "admin_delete_empty_event",
+    {
+      p_event_id: eventId,
+      p_actor_id: actor.id,
+      p_actor_email: actor.email ?? "Unknown",
+    }
+  );
 
   if (error) {
     console.error("Event deletion error:", error);
 
+    if (error.message.includes("EVENT_NOT_FOUND")) {
+      return {
+        success: false,
+        message: "This event no longer exists.",
+      };
+    }
+
     return {
       success: false,
-      message: "Could not delete this event.",
+      message: "Could not safely delete this event. Please try again.",
     };
   }
 
-  // event_id is null because the event has already been deleted.
-  await recordActivity({
-    eventId: null,
-    actorId: actor.id,
-    actorEmail: actor.email ?? "Unknown",
-    action: "event_deleted",
-    details: {
-      event_title: event.title,
-      deleted_event_id: eventId,
-    },
-  });
+  const result = data as {
+    deleted?: boolean;
+    event_title?: string;
+    blockers?: Record<string, number>;
+  } | null;
+
+  if (!result?.deleted) {
+    const blockers = Object.entries(result?.blockers ?? {})
+      .filter(([, count]) => count > 0)
+      .map(([name, count]) => `${name.replaceAll("_", " ")}: ${count}`);
+
+    return {
+      success: false,
+      message: blockers.length
+        ? `Deletion blocked. This event has linked records: ${blockers.join(", ")}. Unpublish it instead to preserve its history.`
+        : "This event could not be deleted because linked records may exist.",
+    };
+  }
 
   revalidatePath("/admin");
   revalidatePath("/admin/events");
@@ -254,6 +216,6 @@ export async function deleteEvent(
 
   return {
     success: true,
-    message: "Event deleted successfully.",
+    message: "Event deleted successfully. Its audit history has been preserved.",
   };
 }

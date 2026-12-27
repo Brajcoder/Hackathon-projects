@@ -1,4 +1,5 @@
 
+import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EventShell } from "@/app/components/EventShell";
@@ -30,10 +31,54 @@ type FeedbackDashboardRow = {
   id: string;
   event_id: string;
   rating: number;
-  review: string;
   status: string;
   created_at: string;
 };
+
+type PageResult<T> = {
+  data: T[] | null;
+  error: { message: string } | null;
+};
+
+type ActivityRow = {
+  id: string;
+  action: string;
+  target_type: string | null;
+  target_id: string | null;
+  actor_email: string | null;
+  created_at: string;
+  details: unknown;
+};
+
+async function fetchAllRows<T>(
+  fetchPage: (
+    from: number,
+    to: number
+  ) => PromiseLike<PageResult<T>>
+) {
+  const pageSize = 500;
+  const allRows: T[] = [];
+
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await fetchPage(
+      from,
+      from + pageSize - 1
+    );
+
+    if (error) {
+      return { data: allRows, error };
+    }
+
+    const rows = data ?? [];
+    allRows.push(...rows);
+
+    if (rows.length < pageSize) {
+      break;
+    }
+  }
+
+  return { data: allRows, error: null };
+}
 
 function StatCard({
   title,
@@ -105,8 +150,6 @@ export default async function AdminDashboard() {
     publishedResult,
     registrationsResult,
     registrationDetailsResult,
-    attendanceResult,
-    activeMembersResult,
     usersResult,
     activityResult,
     waitingResult,
@@ -114,10 +157,13 @@ export default async function AdminDashboard() {
     cancelledWaitlistResult,
     feedbackResult,
   ] = await Promise.all([
-    admin
-      .from("events")
-      .select("id,title,starts_at,ends_at,published")
-      .order("starts_at", { ascending: false }),
+    fetchAllRows<EventRow>((from, to) =>
+      admin
+        .from("events")
+        .select("id,title,starts_at,ends_at,published")
+        .order("starts_at", { ascending: false })
+        .range(from, to)
+    ),
 
     admin
       .from("events")
@@ -129,38 +175,57 @@ export default async function AdminDashboard() {
       .select("id", { count: "exact", head: true })
       .eq("status", "active"),
 
-    admin
-      .from("registrations")
-      .select(`
-        id,
-        event_id,
-        status,
-        team_members (
+    fetchAllRows<RegistrationAnalyticsRow>((from, to) =>
+      admin
+        .from("registrations")
+        .select(`
           id,
-          checked_in_at,
-          status
-        )
-      `),
+          event_id,
+          status,
+          team_members (
+            id,
+            checked_in_at,
+            status
+          )
+        `)
+        .range(from, to)
+    ),
 
-    admin
-      .from("team_members")
-      .select("id", { count: "exact", head: true })
-      .not("checked_in_at", "is", null)
-      .eq("status", "active"),
+    (async () => {
+      const allUsers: User[] = [];
 
-    admin
-      .from("team_members")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "active"),
+      for (let page = 1; ; page += 1) {
+        const { data, error } =
+          await admin.auth.admin.listUsers({
+            page,
+            perPage: 1000,
+          });
 
-    admin.auth.admin.listUsers({
-      page: 1,
-      perPage: 1000,
-    }),
+        if (error) {
+          return {
+            data: { users: allUsers },
+            error,
+          };
+        }
+
+        allUsers.push(...data.users);
+
+        if (data.users.length < 1000) {
+          break;
+        }
+      }
+
+      return {
+        data: { users: allUsers },
+        error: null,
+      };
+    })(),
 
     admin
       .from("audit_logs")
-      .select("id,action,target_type,target_id,actor_email,created_at,details")
+      .select(
+        "id,action,target_type,target_id,actor_email,created_at,details"
+      )
       .order("created_at", { ascending: false })
       .limit(10),
 
@@ -179,23 +244,23 @@ export default async function AdminDashboard() {
       .select("id", { count: "exact", head: true })
       .eq("status", "cancelled"),
 
-    admin
-      .from("event_feedback")
-      .select("id,event_id,rating,review,status,created_at")
-      .order("created_at", { ascending: false }),
+    fetchAllRows<FeedbackDashboardRow>((from, to) =>
+      admin
+        .from("event_feedback")
+        .select("id,event_id,rating,status,created_at")
+        .order("created_at", { ascending: false })
+        .range(from, to)
+    ),
   ]);
 
-  const events = (eventResult.data ?? []) as EventRow[];
+  const events = eventResult.data ?? [];
+  const registrations = registrationDetailsResult.data ?? [];
+  const feedback = feedbackResult.data ?? [];
 
-  const registrations = (registrationDetailsResult.data ??
-    []) as unknown as RegistrationAnalyticsRow[];
+  // Server Component: evaluate the request-time clock once.
+  // eslint-disable-next-line react-hooks/purity
+  const now = Date.now();
 
-  const feedback = (feedbackResult.data ??
-    []) as FeedbackDashboardRow[];
-
-  // Server Component: current time is evaluated once per request.
-// eslint-disable-next-line react-hooks/purity
-const now = Date.now();
   const upcomingEvents = events.filter(
     (event) =>
       event.published &&
@@ -210,20 +275,34 @@ const now = Date.now();
   ).length;
 
   const totalRegistrations = registrationsResult.count ?? 0;
-  const checkedInMembers = attendanceResult.count ?? 0;
-  const activeMembers = activeMembersResult.count ?? 0;
+
+  // Overall attendance uses active registrations and active members.
+  const activeRegistrations = registrations.filter(
+    (registration) => registration.status === "active"
+  );
+
+  const activeAttendees = activeRegistrations.flatMap(
+    (registration) =>
+      registration.team_members.filter(
+        (member) => member.status === "active"
+      )
+  );
+
+  const activeMembers = activeAttendees.length;
+
+  const checkedInMembers = activeAttendees.filter(
+    (member) => Boolean(member.checked_in_at)
+  ).length;
 
   const attendanceRate =
     activeMembers > 0
-      ? Math.min(
-          100,
-          Math.round((checkedInMembers / activeMembers) * 100)
-        )
+      ? Math.round((checkedInMembers / activeMembers) * 100)
       : 0;
 
   const waitingCount = waitingResult.count ?? 0;
   const promotedCount = promotedResult.count ?? 0;
-  const cancelledWaitlistCount = cancelledWaitlistResult.count ?? 0;
+  const cancelledWaitlistCount =
+    cancelledWaitlistResult.count ?? 0;
 
   // Feedback analytics
   const visibleFeedback = feedback.filter(
@@ -253,14 +332,12 @@ const now = Date.now();
 
   const ratingDistribution = [5, 4, 3, 2, 1].map((rating) => ({
     rating,
-    count: visibleFeedback.filter((item) => item.rating === rating).length,
+    count: visibleFeedback.filter(
+      (item) => item.rating === rating
+    ).length,
   }));
 
   // Event-wise analytics
-  const eventTitles = new Map(
-    events.map((event) => [event.id, event.title])
-  );
-
   const eventAnalytics = events.map((event) => {
     const eventRegistrations = registrations.filter(
       (registration) =>
@@ -284,8 +361,10 @@ const now = Date.now();
     );
 
     const eventAverageRating = eventReviews.length
-      ? eventReviews.reduce((sum, item) => sum + item.rating, 0) /
-        eventReviews.length
+      ? eventReviews.reduce(
+          (sum, item) => sum + item.rating,
+          0
+        ) / eventReviews.length
       : 0;
 
     const eventAttendance = activeEventMembers.length
@@ -329,7 +408,10 @@ const now = Date.now();
       "Attendance Percentage",
       "Visible Reviews",
       "Average Rating",
-    ].map(csvValue).join(","),
+    ]
+      .map(csvValue)
+      .join(","),
+
     ...eventAnalytics.map((event) =>
       [
         event.title,
@@ -340,7 +422,9 @@ const now = Date.now();
         event.checkedIn,
         `${event.attendance}%`,
         event.reviews,
-        event.reviews ? event.averageRating.toFixed(1) : "No ratings",
+        event.reviews
+          ? event.averageRating.toFixed(1)
+          : "No ratings",
       ]
         .map(csvValue)
         .join(",")
@@ -390,7 +474,7 @@ const now = Date.now();
     },
     {
       title: "Checked-in Members",
-      value: attendanceResult.error
+      value: registrationDetailsResult.error
         ? "—"
         : String(checkedInMembers),
       description: `${attendanceRate}% attendance against active attendees`,
@@ -414,32 +498,13 @@ const now = Date.now();
     },
   ];
 
-  // Feedback summary by event
-  const eventFeedbackStats = new Map<
-    string,
-    { title: string; count: number; totalRating: number }
-  >();
-
-  for (const item of visibleFeedback) {
-    const title = eventTitles.get(item.event_id) ?? "Unknown event";
-
-    const current = eventFeedbackStats.get(item.event_id) ?? {
-      title,
-      count: 0,
-      totalRating: 0,
-    };
-
-    current.count += 1;
-    current.totalRating += item.rating;
-
-    eventFeedbackStats.set(item.event_id, current);
-  }
-
   return (
     <EventShell staff={role}>
       <section className="admin-page-heading">
         <div>
-          <p className="admin-eyebrow">EVENTHUB / ADMINISTRATION</p>
+          <p className="admin-eyebrow">
+            EVENTHUB / ADMINISTRATION
+          </p>
           <h1>Admin Dashboard</h1>
           <p>
             Monitor your platform, manage events and track
@@ -475,7 +540,9 @@ const now = Date.now();
           </div>
 
           <strong className="admin-attendance-percentage">
-            {attendanceRate}%
+            {registrationDetailsResult.error
+              ? "—"
+              : `${attendanceRate}%`}
           </strong>
         </div>
 
@@ -489,18 +556,31 @@ const now = Date.now();
         >
           <div
             className="admin-attendance-fill"
-            style={{ width: `${attendanceRate}%` }}
+            style={{
+              width: `${
+                registrationDetailsResult.error
+                  ? 0
+                  : attendanceRate
+              }%`,
+            }}
           />
         </div>
 
         <div className="admin-attendance-legend">
           <span>
             <i className="admin-legend-dot checked" />
-            Checked-in: {checkedInMembers}
+            Checked-in:{" "}
+            {registrationDetailsResult.error
+              ? "—"
+              : checkedInMembers}
           </span>
+
           <span>
             <i className="admin-legend-dot registered" />
-            Active attendees: {activeMembers}
+            Active attendees:{" "}
+            {registrationDetailsResult.error
+              ? "—"
+              : activeMembers}
           </span>
         </div>
       </section>
@@ -527,7 +607,9 @@ const now = Date.now();
 
         {eventResult.error || registrationDetailsResult.error ? (
           <div className="eh-panel">
-            <p>Event performance data is currently unavailable.</p>
+            <p>
+              Event performance data is currently unavailable.
+            </p>
           </div>
         ) : eventAnalytics.length === 0 ? (
           <div className="eh-panel">
@@ -556,7 +638,8 @@ const now = Date.now();
                       key={heading}
                       style={{
                         padding: "14px 12px",
-                        borderBottom: "1px solid rgba(255,255,255,0.12)",
+                        borderBottom:
+                          "1px solid rgba(255,255,255,0.12)",
                       }}
                     >
                       {heading}
@@ -572,7 +655,10 @@ const now = Date.now();
                       <strong>{event.title}</strong>
                       <small
                         className="eh-muted"
-                        style={{ display: "block", marginTop: "5px" }}
+                        style={{
+                          display: "block",
+                          marginTop: "5px",
+                        }}
                       >
                         {formatDate(event.starts_at)}
                       </small>
@@ -582,14 +668,23 @@ const now = Date.now();
                       {event.registrations}
                     </td>
 
-                    <td style={{ padding: "14px 12px", minWidth: "150px" }}>
+                    <td
+                      style={{
+                        padding: "14px 12px",
+                        minWidth: "150px",
+                      }}
+                    >
                       <strong>{event.attendance}%</strong>
                       <small
                         className="eh-muted"
-                        style={{ display: "block", marginTop: "4px" }}
+                        style={{
+                          display: "block",
+                          marginTop: "4px",
+                        }}
                       >
                         {event.checkedIn}/{event.activeMembers} members
                       </small>
+
                       <div
                         style={{
                           height: "6px",
@@ -642,7 +737,9 @@ const now = Date.now();
         </div>
 
         <div className="eh-panel">
-          {popularEvents.length === 0 ? (
+          {registrationDetailsResult.error ? (
+            <p>Event registration data is unavailable.</p>
+          ) : popularEvents.length === 0 ? (
             <p>No event data available yet.</p>
           ) : (
             popularEvents.map((event, index) => (
@@ -664,7 +761,10 @@ const now = Date.now();
                   <strong>
                     {index + 1}. {event.title}
                   </strong>
-                  <p className="eh-muted" style={{ marginTop: "5px" }}>
+                  <p
+                    className="eh-muted"
+                    style={{ marginTop: "5px" }}
+                  >
                     {event.registrations} active registrations
                   </p>
                 </div>
@@ -696,7 +796,9 @@ const now = Date.now();
 
         {feedbackResult.error ? (
           <div className="eh-panel">
-            <p>Feedback analytics are currently unavailable.</p>
+            <p>
+              Feedback analytics are currently unavailable.
+            </p>
           </div>
         ) : (
           <>
@@ -849,25 +951,37 @@ const now = Date.now();
           <Link href="/admin/events" className="admin-action-card">
             <span>01</span>
             <strong>Manage Events</strong>
-            <small>Create, edit, publish and monitor events</small>
+            <small>
+              Create, edit, publish and monitor events
+            </small>
             <b>Open Management →</b>
           </Link>
 
-          <Link href="/admin/registrations" className="admin-action-card">
+          <Link
+            href="/admin/registrations"
+            className="admin-action-card"
+          >
             <span>02</span>
             <strong>Registration Management</strong>
-            <small>Monitor registrations, teams and attendance</small>
+            <small>
+              Monitor registrations, teams and attendance
+            </small>
             <b>View Registrations →</b>
           </Link>
 
           <Link href="/admin/users" className="admin-action-card">
             <span>03</span>
             <strong>User Management</strong>
-            <small>View users and manage platform roles</small>
+            <small>
+              View users and manage platform roles
+            </small>
             <b>Manage Users →</b>
           </Link>
 
-          <Link href="/admin/waitlist" className="admin-action-card">
+          <Link
+            href="/admin/waitlist"
+            className="admin-action-card"
+          >
             <span>04</span>
             <strong>Waitlist Management</strong>
             <small>
@@ -876,7 +990,10 @@ const now = Date.now();
             <b>Manage Waitlist →</b>
           </Link>
 
-          <Link href="/admin/feedback" className="admin-action-card">
+          <Link
+            href="/admin/feedback"
+            className="admin-action-card"
+          >
             <span>05</span>
             <strong>Feedback & Reviews</strong>
             <small>
@@ -888,25 +1005,34 @@ const now = Date.now();
           <Link href="/check-in" className="admin-action-card">
             <span>06</span>
             <strong>Venue Check-in</strong>
-            <small>Verify attendee passes and attendance</small>
+            <small>
+              Verify attendee passes and attendance
+            </small>
             <b>Open Check-in →</b>
           </Link>
 
           <Link href="/dashboard" className="admin-action-card">
             <span>07</span>
             <strong>Explore Events</strong>
-            <small>View the student event experience</small>
+            <small>
+              View the student event experience
+            </small>
             <b>View Events →</b>
           </Link>
 
           <Link href="/organizer" className="admin-action-card">
             <span>08</span>
             <strong>Create Event</strong>
-            <small>Add a new event to EventHub</small>
+            <small>
+              Add a new event to EventHub
+            </small>
             <b>Create Now →</b>
           </Link>
 
-          <Link href="/admin/reports" className="admin-action-card">
+          <Link
+            href="/admin/reports"
+            className="admin-action-card"
+          >
             <span>09</span>
             <strong>Reports & Data Export</strong>
             <small>
@@ -936,7 +1062,9 @@ const now = Date.now();
           </p>
         ) : (
           <div className="admin-activity-list">
-            {activityResult.data.map((item) => {
+            {(
+              activityResult.data as unknown as ActivityRow[]
+            ).map((item) => {
               const details =
                 item.details &&
                 typeof item.details === "object" &&
@@ -950,11 +1078,16 @@ const now = Date.now();
                   : null;
 
               return (
-                <div className="admin-activity-item" key={item.id}>
+                <div
+                  className="admin-activity-item"
+                  key={item.id}
+                >
                   <div className="admin-activity-dot" />
 
                   <div className="admin-activity-description">
-                    <strong>{readableAction(item.action)}</strong>
+                    <strong>
+                      {readableAction(item.action)}
+                    </strong>
                     <p>
                       {eventTitle ? `${eventTitle} · ` : ""}
                       {item.actor_email || "System"}
@@ -962,11 +1095,14 @@ const now = Date.now();
                   </div>
 
                   <time>
-                    {new Date(item.created_at).toLocaleString("en-IN", {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                      timeZone: "Asia/Kolkata",
-                    })}
+                    {new Date(item.created_at).toLocaleString(
+                      "en-IN",
+                      {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                        timeZone: "Asia/Kolkata",
+                      }
+                    )}
                   </time>
                 </div>
               );
