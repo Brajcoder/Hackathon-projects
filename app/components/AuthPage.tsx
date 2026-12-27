@@ -39,7 +39,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
   const [busy, setBusy] = useState(false);
 
   function callback() {
-    const url = new URL("/auth/callback", window.location.origin);
+    const url = new URL("/auth/callback", process.env.NEXT_PUBLIC_SITE_URL || window.location.origin);
     url.searchParams.set("next", next);
     url.searchParams.set("portal", portal ?? "student");
     return url.toString();

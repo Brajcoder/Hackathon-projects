@@ -125,7 +125,7 @@ Create a `.env.local` file in the project root.
 Add the following variables using the values from your Supabase project:
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+NEXT_PUBLIC_SUPABASE_URL=https://qhnboxqvranuvzxginem.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
 ```
@@ -163,21 +163,29 @@ Do not assume that running the migrations in this repository alone will produce 
 
 ### 5. Configure Supabase Authentication
 
-In Supabase Authentication settings, configure your application URLs.
+In your OAuth provider settings, register this authorized redirect URI
+
+```text
+https://qhnboxqvranuvzxginem.supabase.co/auth/v1/callback
+```
+
+In Supabase Authentication, set the Site URL to `https://eventhub-zeta-khaki.vercel.app` and allow the redirect URLs below.
 
 For local development, add:
 
 ```text
 http://localhost:3000/auth/callback
+http://localhost:3000/forgot-password
 ```
 
 For production, add:
 
 ```text
-https://your-domain.com/auth/callback
+https://eventhub-zeta-khaki.vercel.app/auth/callback
+https://eventhub-zeta-khaki.vercel.app/forgot-password
 ```
 
-Replace `your-domain.com` with your actual deployed domain.
+Set `NEXT_PUBLIC_SITE_URL` to override the production domain. Local and preview builds use the browser origin by default.
 
 Set the Supabase Site URL to the appropriate production application URL.
 
@@ -316,11 +324,12 @@ After deployment, return to Supabase Authentication settings.
 
 Update:
 
-- **Site URL:** Your deployed application URL.
+- **Site URL:** `https://eventhub-zeta-khaki.vercel.app`
 - **Redirect URLs:** Add your production callback URL.
 
 ```text
-https://your-domain.com/auth/callback
+https://eventhub-zeta-khaki.vercel.app/auth/callback
+https://eventhub-zeta-khaki.vercel.app/forgot-password
 ```
 
 If you configure a custom domain, add its callback URL too.

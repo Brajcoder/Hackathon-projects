@@ -50,8 +50,10 @@ export default function ForgotPasswordPage() {
     try {
       const { auth } = createClient();
 
-      const redirectUrl =
-        `${window.location.origin}/forgot-password`;
+      const redirectUrl = new URL(
+        "/forgot-password",
+        process.env.NEXT_PUBLIC_SITE_URL || window.location.origin
+      ).href;
 
       const { error } = await auth.resetPasswordForEmail(email, {
         redirectTo: redirectUrl,
