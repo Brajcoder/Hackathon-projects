@@ -15,13 +15,15 @@ export default async function MyAchievementsPage() {
       certificate_code,
       issued_at,
       events (
-        title,
-        starts_at,
-        ends_at
+        title
       )
     `)
     .eq("user_id", user.id)
     .order("issued_at", { ascending: false });
+
+  if (error) {
+    console.error("[My Achievements]", error);
+  }
 
   return (
     <EventShell signedIn>
@@ -32,13 +34,16 @@ export default async function MyAchievementsPage() {
         </p>
 
         {error ? (
-          <p role="alert">Certificates couldn&apos;t load. Please try again.</p>
+          <div role="alert">
+            <h2>Unable to load certificates</h2>
+            <p>Please refresh the page and try again.</p>
+          </div>
         ) : !certificates?.length ? (
           <div>
             <h2>No certificates yet</h2>
             <p>
-              Once you attend an event and its organizer issues your
-              certificate, it will appear here.
+              Once you attend an event and its organizer issues
+              your certificate, it will appear here.
             </p>
             <Link className="eh-button" href="/dashboard">
               Explore events
@@ -49,23 +54,33 @@ export default async function MyAchievementsPage() {
             {certificates.map((certificate) => {
               const event = certificate.events as unknown as {
                 title: string;
-                starts_at: string;
-                ends_at: string;
               } | null;
 
               return (
                 <div key={certificate.id}>
-                  <strong>{event?.title ?? "EventHub Achievement"}</strong>
+                  <strong>
+                    {event?.title ?? "EventHub Achievement"}
+                  </strong>
+
+                  <p>
+                    Awarded to {certificate.recipient_name}
+                  </p>
+
                   <span>
                     Issued on {eventDate(certificate.issued_at)}
                   </span>
+
                   <span>
                     Certificate ID: {certificate.certificate_code}
                   </span>
+
                   <Link
-                    href={`/certificates/${certificate.certificate_code}`}
+                    className="eh-button"
+                    href={`/certificates/${encodeURIComponent(
+                      certificate.certificate_code
+                    )}`}
                   >
-                    View certificate →
+                    View & Download Certificate
                   </Link>
                 </div>
               );
