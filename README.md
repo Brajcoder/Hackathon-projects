@@ -1,102 +1,103 @@
 
-# EventHub — Campus Event Management Platform
+# EventHub
 
-EventHub is a full-stack campus event management platform built to simplify how students discover events, register individually or in teams, and participate in college activities.
+**A centralized college event management platform built with Next.js, TypeScript, and Supabase.**
 
-It provides organizers, volunteers, and administrators with tools to manage events, registrations, attendance, and student participation through a centralized platform.
+EventHub simplifies college event management by bringing event discovery, registrations, attendance tracking, QR-based check-ins, and certificate management into one platform.
+
+It provides dedicated experiences for students, organizers, volunteers, and administrators through role-based access.
+
+---
 
 ## Features
 
 ### Student
-- Browse and explore published campus events.
-- View event details, schedules, venues, and registration deadlines.
-- Register individually or as a team.
-- Join the event waitlist when registration capacity is full or a queue is active.
+- Browse published college events.
+- Register for individual and team events.
+- View and manage event registrations.
+- Join available event waitlists.
 - Cancel eligible registrations.
-- Access individual QR passes for registered attendees.
-- View registration history and achievements.
-- Receive registration confirmations and event notifications.
-- Access certificates through certificate links.
+- Access QR-based event passes.
+- View attendance records and earned certificates.
+- Submit and manage event feedback.
+- View platform notifications.
 
 ### Organizer
-- Create and manage campus events.
-- Edit event details and registration settings.
-- Publish and unpublish events.
-- Monitor registrations and available capacity.
-- View attendee and attendance information.
-- Manage event participation.
+- Create and manage events.
+- Manage event registrations.
+- Monitor event participation and attendance.
+- Check in attendees using QR passes.
+- Issue certificates to eligible attendees.
+- Review event feedback.
 
 ### Volunteer
-- Access event check-in functionality.
-- Scan attendee QR passes.
-- Perform manual check-in using attendee codes.
-- Verify attendance and prevent duplicate check-ins.
+- Scan QR passes and check in attendees.
+- Access check-in functionality according to assigned permissions.
 
 ### Administrator
-- View platform dashboard and activity.
-- Monitor users, events, registrations, and attendance.
-- Manage user roles.
-- Publish, unpublish, and manage events.
-- Review registration records.
-- Monitor waitlist entries.
-- Access recent platform activity.
+- View platform statistics and activity.
+- Manage users and platform roles.
+- Monitor events and registrations.
+- Manage event publishing and administration.
+- Review feedback, reports, and waitlists.
+
+---
 
 ## Tech Stack
 
-| Layer | Technology |
+| Category | Technology |
 |---|---|
-| Frontend | Next.js 16, React 19 |
+| Frontend | Next.js, React |
 | Language | TypeScript |
-| Styling | Tailwind CSS 4 |
-| Backend | Next.js App Router |
-| Database | Supabase PostgreSQL |
+| Styling | CSS |
+| Backend and Database | Supabase |
 | Authentication | Supabase Auth |
-| Authentication integration | Google OAuth |
-| QR generation | qrcode, qrcode.react |
-| QR scanning | jsQR |
-| PDF generation | jsPDF |
-| Deployment | Vercel compatible |
+| Deployment | Vercel |
+| Version Control | Git and GitHub |
+
+---
 
 ## Project Structure
 
 ```text
-eventhub/
+Hackathon-projects/
 ├── app/
 │   ├── admin/
-│   │   ├── events/
-│   │   ├── registrations/
-│   │   ├── users/
-│   │   └── waitlist/
 │   ├── auth/
+│   ├── certificates/
 │   ├── check-in/
-│   ├── components/
 │   ├── dashboard/
 │   ├── forgot-password/
 │   ├── login/
 │   ├── my-achievements/
+│   ├── my-feedback/
 │   ├── my-registrations/
 │   ├── notifications/
 │   ├── organizer/
 │   ├── register/
 │   └── signup/
 ├── lib/
-│   ├── notifications.ts
 │   └── supabase/
+├── public/
 ├── supabase/
 │   └── migrations/
-├── public/
+├── .gitignore
 ├── package.json
 └── README.md
 ```
+
+---
 
 ## Getting Started
 
 ### Prerequisites
 
+Make sure you have:
+
 - Node.js (LTS recommended)
 - npm
-- Supabase project
 - Git
+- A configured Supabase project
 
 ### 1. Clone the repository
 
@@ -105,19 +106,23 @@ git clone https://github.com/buildwithhina/Hackathon-projects.git
 cd Hackathon-projects
 ```
 
-If EventHub is inside a subfolder, navigate to the directory containing its `package.json`.
-
 ### 2. Install dependencies
 
 ```bash
 npm ci
 ```
 
+**Windows PowerShell users:** If PowerShell blocks `npm.ps1` because of the execution policy, use:
+
+```powershell
+npm.cmd ci
+```
+
 ### 3. Configure environment variables
 
 Create a `.env.local` file in the project root.
 
-Add the following variables:
+Add the following variables using the values from your Supabase project:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
@@ -125,162 +130,277 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
 ```
 
-Get these values from your Supabase project's API settings.
+You can find the project URL and API keys in your Supabase project settings.
 
-**Security notes:**
-- Never commit `.env.local`.
-- Never expose the service role key in client-side code.
-- Keep service-role operations restricted to trusted server-side code.
-- Never share your private API keys publicly.
+**Security requirements:**
+- Never commit `.env.local` or other files containing secrets.
+- Never expose `SUPABASE_SERVICE_ROLE_KEY` in browser-side code.
+- Keep the service-role key server-side and use it only for trusted server operations.
+- Never prefix the service-role key with `NEXT_PUBLIC_`.
 
-### 4. Configure Supabase database
+### 4. Configure Supabase
 
-1. Open your Supabase project.
-2. Navigate to SQL Editor.
-3. Open the `supabase/migrations/` directory.
-4. Apply all required migration files in chronological order.
-5. Confirm that the database tables, functions, indexes, and policies have been created successfully.
+EventHub uses Supabase for authentication, database operations, and role-based access control.
 
-Migrations configure the database functionality for:
+**Important database setup information**
 
-- Events and event management.
-- User roles and staff permissions.
-- Registrations and team members.
-- QR check-in and attendance.
-- Certificates and activity records.
-- Notifications.
-- Waitlist and registration cancellation.
-- Database security and access policies.
+The repository contains incremental database migrations, not a complete fresh-database bootstrap.
 
-Do not run only the original event migration on a fresh database. Apply the complete migration sequence.
+The existing migrations depend on an already initialized EventHub database schema and some pre-existing database objects. They do not contain every original table and function definition required to create the entire application database from an empty Supabase project.
 
-### 5. Configure authentication
+For the existing configured EventHub database:
+- Preserve the existing database schema.
+- Review migration history.
+- Apply only migrations that have not already been applied.
 
-In Supabase:
+For a new Supabase project:
+- Obtain the complete base database schema.
+- Obtain the missing database function definitions.
+- Configure the required policies, functions, and permissions.
+- Review and apply the incremental migrations in the appropriate order.
 
-1. Open Authentication settings.
-2. Configure your site URL.
-3. Enable Google OAuth if Google sign-in is required.
-4. Add the following callback URL to the allowed redirect URLs:
+Do not assume that running the migrations in this repository alone will produce a fully working database from scratch.
+
+### 5. Configure Supabase Authentication
+
+In Supabase Authentication settings, configure your application URLs.
+
+For local development, add:
 
 ```text
 http://localhost:3000/auth/callback
 ```
 
-For production, add your deployed domain's callback URL as well.
+For production, add:
 
-### 6. Start the development server
+```text
+https://your-domain.com/auth/callback
+```
+
+Replace `your-domain.com` with your actual deployed domain.
+
+Set the Supabase Site URL to the appropriate production application URL.
+
+If Google login is enabled:
+1. Enable the Google provider in Supabase.
+2. Configure its required client credentials.
+3. Add the callback URL provided by Supabase to your Google OAuth application's authorized redirect URIs.
+
+### 6. Run the development server
 
 ```bash
 npm run dev
 ```
 
-Open:
+On Windows PowerShell:
+
+```powershell
+npm.cmd run dev
+```
+
+Open the application at:
 
 ```text
 http://localhost:3000
 ```
 
-## User Roles
+---
 
-EventHub supports four main roles:
+## Database Migrations
 
-| Role | Access |
-|---|---|
-| Student | Explore events, register, manage passes and notifications |
-| Organizer | Create and manage events, monitor participation |
-| Volunteer | Scan QR passes and manage check-in |
-| Admin | Manage users, events, registrations, and platform activity |
+Migration files are maintained in:
 
-Staff roles should be assigned through the authorized administrator workflow or the documented database setup procedure.
+```text
+supabase/migrations/
+```
 
-Do not make a user an administrator by changing client-side values.
+The repository includes incremental database changes for:
 
-## Registration and Waitlist Flow
+- Event flow and access policies
+- Security hardening
+- Admin role management
+- Admin event management
+- Waitlist and registration cancellation
+- Event feedback
+- Feedback identity and editing
+- Waitlist promotion safeguards
+- Certificate issuance ownership restrictions
 
-1. A student selects a published event.
-2. The registration system checks event availability and eligibility.
-3. Students can register individually or as a team.
-4. When capacity is unavailable or a waitlist queue is active, eligible students can join the waitlist.
-5. When seats become available, the waitlist promotion process attempts to promote eligible teams in queue order.
-6. Registration and cancellation updates are reflected in the platform.
+**Before applying a migration:**
+- Review the SQL file.
+- Check whether it has already been applied.
+- Verify that the required database objects exist.
+- Take an appropriate database backup before production schema changes.
 
-Team registrations are subject to event capacity and validation rules.
+Avoid applying an already-executed migration again without checking its effects.
 
-## QR Check-in Flow
+---
 
-1. A successful registration generates individual attendee passes.
-2. Each attendee can access their QR pass through My Registrations.
-3. Authorized volunteers and organizers open the Check-in page.
-4. The attendee's pass is scanned or manually verified.
-5. Successful check-ins are recorded.
-6. Repeat scans are handled by the check-in validation system.
+## Build and Quality Checks
 
-Camera access requires browser permission and HTTPS or localhost.
-
-## Notifications
-
-EventHub provides an in-app notification system for registration confirmations and important event updates.
-
-Students can:
-- View notifications.
-- Mark individual notifications as read.
-- Mark all notifications as read.
-
-## Production Build
-
-Run the following commands before deployment:
+Run the linter:
 
 ```bash
 npm run lint
+```
+
+Create a production build:
+
+```bash
 npm run build
 ```
 
-Start the production server locally:
+Run the production server locally after building:
 
 ```bash
 npm run start
 ```
 
-## Deployment
+For Windows PowerShell:
 
-EventHub can be deployed on platforms supporting Next.js, such as Vercel.
+```powershell
+npm.cmd run lint
+npm.cmd run build
+npm.cmd run start
+```
 
-General deployment steps:
+---
 
-1. Push the project to GitHub.
-2. Import the repository into Vercel.
-3. Configure the required environment variables.
-4. Verify Supabase authentication callback URLs.
-5. Ensure all database migrations have been applied.
-6. Deploy the application.
-7. Verify authentication, role permissions, registration, and check-in flows.
+## Deployment on Vercel
 
-Never upload `.env.local`, service-role keys, or other secrets to GitHub.
+EventHub can be deployed using Vercel's Next.js integration.
+
+### 1. Import the GitHub repository
+
+1. Open [Vercel](https://vercel.com/).
+2. Sign in or create an account.
+3. Select **Add New Project**.
+4. Import the repository:
+
+   `buildwithhina/Hackathon-projects`
+
+5. Keep the Root Directory set to the repository root.
+6. Select Next.js as the framework if it is not detected automatically.
+
+### 2. Configure environment variables
+
+Open:
+
+**Vercel → Project Settings → Environment Variables**
+
+Add the following variables:
+
+| Variable | Description |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon/publishable key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Private Supabase service-role key |
+
+Use the correct values for the Supabase project connected to the deployment.
+
+Add the variables to the environments where the application will run, such as Production and Preview.
+
+Never expose the service-role key through a public environment variable.
+
+### 3. Deploy the application
+
+1. Save the environment variables.
+2. Start the Vercel deployment.
+3. Wait for the production build to complete.
+4. Open the generated deployment URL.
+5. Check the deployment logs if the build fails.
+
+### 4. Configure production authentication URLs
+
+After deployment, return to Supabase Authentication settings.
+
+Update:
+
+- **Site URL:** Your deployed application URL.
+- **Redirect URLs:** Add your production callback URL.
+
+```text
+https://your-domain.com/auth/callback
+```
+
+If you configure a custom domain, add its callback URL too.
+
+### 5. Verify the deployment
+
+Test the deployed application using the production URL and the connected Supabase project.
+
+If you update environment variables, trigger a new deployment so the changes take effect.
+
+---
+
+## Production Verification Checklist
+
+Use test accounts and test events to verify the important application flows.
+
+### Authentication
+- [ ] Sign up with a new account.
+- [ ] Log in and log out.
+- [ ] Test password reset.
+- [ ] Test Google login if enabled.
+- [ ] Verify authentication redirects.
+
+### Student Experience
+- [ ] Browse published events.
+- [ ] Register for an event.
+- [ ] Test team registration where applicable.
+- [ ] Verify QR pass generation.
+- [ ] View and manage registrations.
+- [ ] Test waitlist and eligible cancellation flows.
+- [ ] Submit event feedback.
+- [ ] View notifications and achievements.
+
+### Organizer and Volunteer Experience
+- [ ] Create and manage an event.
+- [ ] Review event registrations.
+- [ ] Test authorized QR check-in.
+- [ ] Verify attendance records.
+- [ ] Issue certificates after an event ends.
+- [ ] Verify organizer and volunteer access restrictions.
+
+### Administrator Experience
+- [ ] Review platform statistics.
+- [ ] Manage users and roles.
+- [ ] Review events and registrations.
+- [ ] Test event publishing and administration.
+- [ ] Review feedback, reports, and waitlists.
+
+### Certificates
+- [ ] Verify certificate eligibility.
+- [ ] Open an issued certificate.
+- [ ] Test certificate code copying.
+- [ ] Test certificate downloading.
+- [ ] Verify public certificate verification.
+
+---
 
 ## Security
 
-The application uses server-side authentication and database access controls.
+EventHub uses Supabase authentication and database access controls to support secure application workflows.
 
-Important security measures include:
+Important security practices:
 
-- Role-based access control.
-- Supabase Row Level Security policies.
-- Server-side validation for sensitive actions.
-- Restricted administrative operations.
-- Secure QR check-in validation.
-- Database-backed registration and capacity checks.
+- Keep private environment variables out of version control.
+- Keep service-role credentials server-side.
+- Use Row Level Security (RLS) policies to protect database access.
+- Restrict privileged database operations to authorized users.
+- Validate permissions before administrative operations.
+- Apply database migrations carefully.
+- Configure production authentication redirect URLs correctly.
 
-Security should be verified against the complete database migration sequence before production use.
+Security-sensitive database functions and role permissions should be reviewed whenever the application or database schema changes.
 
-## Future Improvements
+---
 
-- Advanced event analytics.
-- Email and push notification integration.
-- Improved reporting and exports.
-- Enhanced event discovery and filtering.
-- Additional participation insights.
+## Repository
 
-## License
+**GitHub:**  
+https://github.com/buildwithhina/Hackathon-projects
 
-This project is currently private and intended for educational, academic, and demonstration purposes.
+**Project:** EventHub — College Event Management Platform
+
+Built with Next.js, TypeScript, and Supabase.
