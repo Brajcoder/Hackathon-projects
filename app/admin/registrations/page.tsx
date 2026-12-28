@@ -290,7 +290,7 @@ export default async function AdminRegistrationsPage() {
                       </div>
                       <div>
                         <span className="text-muted">Checked-in</span>
-                        <strong className="mt-0.5 block text-emerald-300">
+                        <strong className="mt-0.5 block text-emerald-700">
                           {event.checkedIn}
                         </strong>
                       </div>

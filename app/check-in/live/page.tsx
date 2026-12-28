@@ -4,6 +4,7 @@ import { EventShell } from "@/app/components/EventShell";
 import { SectionHeader } from "@/app/components/ui/SectionHeader";
 import { StatCard } from "@/app/components/ui/StatCard";
 import { requireStaff } from "@/lib/events";
+import { AutoRefresh } from "./AutoRefresh";
 
 export const dynamic = "force-dynamic";
 
@@ -51,13 +52,16 @@ export default async function LiveCheckInPage() {
           accent="analytics"
           description="Monitor live venue arrivals, check-in rates, and remaining attendees across events."
           action={
-            <Link
-              href="/check-in"
-              className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-bg hover:bg-accent-hover"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Open Scanner
-            </Link>
+            <div className="flex items-center gap-2">
+              <AutoRefresh />
+              <Link
+                href="/check-in"
+                className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-bg hover:bg-accent-hover"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Open Scanner
+              </Link>
+            </div>
           }
         />
 
@@ -117,7 +121,7 @@ export default async function LiveCheckInPage() {
               <div className="grid grid-cols-3 gap-3 text-center text-xs">
                 <div className="rounded-xl border border-line bg-bg/50 p-3">
                   <span className="text-muted">Checked in</span>
-                  <strong className="mt-1 block font-mono text-lg text-emerald-300">
+                  <strong className="mt-1 block font-mono text-lg text-emerald-700">
                     {event.checkedIn}
                   </strong>
                 </div>

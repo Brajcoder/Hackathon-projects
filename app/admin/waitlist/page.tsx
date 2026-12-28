@@ -150,7 +150,7 @@ export default async function AdminWaitlistPage() {
                               entry.status === "waiting"
                                 ? "border-warning/35 bg-warning/10 text-warning"
                                 : entry.status === "promoted"
-                                  ? "border-emerald-400/35 bg-emerald-400/10 text-emerald-300"
+                                  ? "border-emerald-600/25 bg-emerald-50 text-emerald-700"
                                   : "border-line-strong bg-bg text-muted"
                             }`}
                           >

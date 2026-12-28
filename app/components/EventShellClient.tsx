@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { CommandPalette } from "@/app/components/ui/CommandPalette";
 
 type StaffRole = "admin" | "organizer" | "volunteer";
 
@@ -53,6 +54,7 @@ export function EventShellClient({
     : !role
       ? [
         { href: "/dashboard", label: "Explore" },
+        { href: "/saved", label: "Saved" },
         { href: "/leaderboard", label: "Leaderboard" },
         { href: "/my-registrations", label: "Registrations" },
         { href: "/my-achievements", label: "Achievements" },
@@ -100,7 +102,7 @@ export function EventShellClient({
           {/* Subtle ambient top glow */}
           <div
             aria-hidden="true"
-            className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(ellipse_60%_45%_at_50%_-10%,rgba(201,250,131,0.11),transparent_70%)]"
+            className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-0"
           />
 
             {/* Sticky Glass Header */}
@@ -110,7 +112,7 @@ export function EventShellClient({
                   href="/"
                   className="group inline-flex items-center gap-2.5 font-display text-xl font-extrabold tracking-tight text-ink"
                 >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-bg shadow-[0_0_24px_-6px_rgba(201,250,131,0.65)] transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-white transition-transform duration-200 group-hover:scale-105">
                     <Sparkles className="h-4.5 w-4.5 stroke-[2.5]" />
                   </span>
                   <span>
@@ -123,6 +125,7 @@ export function EventShellClient({
                         aria-label="Main navigation"
                         className="hidden items-center gap-1 lg:flex"
                       >
+                        <CommandPalette />
                         {navItems.map((item, idx) => {
                           const active = isActive(item.href) && !(idx === 1 && item.label === "Manage Events");
                           return (
@@ -161,7 +164,7 @@ export function EventShellClient({
                             {!isLoggedIn ? (
               <Link
                 href="/signup"
-                className="ml-2 inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-sm font-bold text-bg transition-all duration-200 hover:bg-accent-hover hover:shadow-[0_8px_24px_-8px_rgba(201,250,131,0.5)]"
+                className="ml-2 inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-sm font-bold text-bg transition-all duration-200 hover:bg-accent-hover hover:shadow-[0_8px_24px_-8px_rgba(10,10,10,0.08)]"
               >
                 Create account
                 <ArrowUpRight className="h-4 w-4" />

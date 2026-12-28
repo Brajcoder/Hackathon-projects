@@ -99,7 +99,7 @@ export default function Home() {
                       <h1 className="mt-6 font-display text-5xl font-extrabold leading-[1.02] tracking-[-0.04em] text-ink sm:text-6xl lg:text-7xl">
                         Campus events.
                         <br />
-                        <span className="bg-gradient-to-r from-accent via-[#e2ffad] to-emerald-300 bg-clip-text text-transparent">
+                        <span className="text-accent">
                           Team ready.
                         </span>
                       </h1>
@@ -117,7 +117,7 @@ export default function Home() {
                         <div className="mt-8 flex flex-wrap items-center gap-3.5">
                           <Link
                             href="/dashboard"
-                            className="group inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3.5 text-sm font-bold text-bg transition-all duration-200 hover:bg-accent-hover hover:shadow-[0_14px_34px_-10px_rgba(201,250,131,0.55)]"
+                            className="group inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3.5 text-sm font-bold text-bg transition-all duration-200 hover:bg-accent-hover hover:shadow-[0_14px_34px_-10px_rgba(10,10,10,0.08)]"
                           >
                             Explore events
                             <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -256,7 +256,7 @@ export default function Home() {
                             const Icon = feature.icon;
                             return (
                               <StaggerItem key={feature.number}>
-                                <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-all duration-300 hover:-translate-y-1.5 hover:border-accent/40 hover:shadow-[0_24px_60px_-28px_rgba(201,250,131,0.22)]">
+                                <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-all duration-300 hover:-translate-y-1.5 hover:border-accent/40 hover:shadow-[0_24px_60px_-28px_rgba(10,10,10,0.08)]">
                                   <div className="relative aspect-[16/10] overflow-hidden bg-surface-elevated">
                                     <Image
                                       src={feature.image}
@@ -420,7 +420,7 @@ export default function Home() {
                       <div className="mt-8 flex flex-wrap gap-3">
                         <Link
                           href="/my-registrations"
-                          className="group inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3.5 text-sm font-bold text-bg transition-all hover:bg-accent-hover hover:shadow-[0_12px_30px_-10px_rgba(201,250,131,0.5)]"
+                          className="group inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3.5 text-sm font-bold text-bg transition-all hover:bg-accent-hover hover:shadow-[0_12px_30px_-10px_rgba(10,10,10,0.08)]"
                         >
                           View my registrations
                           <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -435,7 +435,7 @@ export default function Home() {
                     </div>
 
                       <div className="relative lg:col-span-6">
-                        <div className="relative mx-auto max-w-md rotate-1 rounded-2xl border border-accent/35 bg-gradient-to-br from-[#19231b] via-[#121914] to-[#0d120f] p-8 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] transition-transform duration-500 hover:rotate-0">
+                        <div className="relative mx-auto max-w-md rotate-1 rounded-xl border-2 border-ink bg-white p-8 shadow-[12px_12px_0px_0px_#e10600] transition-transform duration-300 hover:rotate-0">
                           <div className="flex items-center justify-between">
                             <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-accent">
                               EventHub / Recognition
@@ -470,7 +470,7 @@ export default function Home() {
 
                 {/* BOTTOM CTA */}
                 <FadeIn>
-                  <section className="relative overflow-hidden rounded-3xl border border-accent/30 bg-[radial-gradient(ellipse_at_top_right,rgba(201,250,131,0.16),transparent_55%),var(--color-surface)] p-8 sm:p-14">
+                  <section className="relative overflow-hidden rounded-2xl border-2 border-ink bg-surface p-8 sm:p-14">
                     <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
                       <div className="max-w-xl">
                         <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">
@@ -487,7 +487,7 @@ export default function Home() {
                       </div>
                       <Link
                         href="/dashboard"
-                        className="group inline-flex shrink-0 items-center gap-2 rounded-xl bg-accent px-7 py-4 text-sm font-bold text-bg transition-all hover:bg-accent-hover hover:shadow-[0_14px_34px_-10px_rgba(201,250,131,0.55)]"
+                        className="group inline-flex shrink-0 items-center gap-2 rounded-xl bg-accent px-7 py-4 text-sm font-bold text-bg transition-all hover:bg-accent-hover hover:shadow-[0_14px_34px_-10px_rgba(10,10,10,0.08)]"
                       >
                         Get started
                         <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />

@@ -607,7 +607,7 @@ export default async function AdminDashboard() {
               </strong>
             </span>
             <span className="inline-flex items-center gap-2">
-              <Users className="h-4 w-4 text-emerald-300" />
+              <Users className="h-4 w-4 text-emerald-700" />
               Active attendees:{" "}
               <strong className="text-ink">
                 {registrationDetailsResult.error ? "—" : activeMembers}
@@ -698,7 +698,7 @@ export default async function AdminDashboard() {
                         <span
                           className={`inline-flex rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider ${
                             event.published
-                              ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
+                              ? "border-emerald-600/25 bg-emerald-50 text-emerald-700"
                               : "border-line-strong bg-bg text-muted"
                           }`}
                         >
@@ -793,7 +793,7 @@ export default async function AdminDashboard() {
                     <p className="font-mono text-[10px] uppercase text-muted">
                       Visible
                     </p>
-                    <p className="mt-1 font-display text-xl font-bold text-emerald-300">
+                    <p className="mt-1 font-display text-xl font-bold text-emerald-700">
                       {visibleFeedback.length}
                     </p>
                   </div>

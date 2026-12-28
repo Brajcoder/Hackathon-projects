@@ -5,11 +5,16 @@ import {
   ArrowRight,
   Award,
   Calendar,
+  Copy,
+  Download,
+  Layers,
   Megaphone,
   Plus,
   Users,
 } from "lucide-react";
 import { AnnouncementForm } from "@/app/organizer/AnnouncementForm";
+import { RoundsManager } from "@/app/organizer/RoundsManager";
+import { cloneEvent } from "@/app/organizer/actions";
 import { EventShell } from "@/app/components/EventShell";
 import {
   eventDate,
@@ -56,7 +61,7 @@ async function Organizer({
     eventsQuery.eq("created_by", user.id);
   }
 
-  const [events, attendance] = await Promise.all([
+  const [events, attendance, roundsResult] = await Promise.all([
     eventsQuery.order("starts_at", { ascending: false }),
 
     typeof id === "string" && uuid.test(id)
@@ -69,6 +74,14 @@ async function Organizer({
           .order("name")
           .order("id")
           .range((pageNumber - 1) * 50, pageNumber * 50 - 1)
+      : null,
+
+    typeof id === "string" && uuid.test(id)
+      ? supabase
+          .from("event_rounds")
+          .select("id,round_number,title,description,deadline,status")
+          .eq("event_id", id)
+          .order("round_number", { ascending: true })
       : null,
   ]);
 
@@ -83,13 +96,28 @@ async function Organizer({
           accent="events"
           description="Create and publish events, monitor registrations, verify attendance, and issue certificates."
           action={
-            <Link
-              href="/organizer"
-              className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-bg hover:bg-accent-hover"
-            >
-              <Plus className="h-4 w-4" />
-              New event
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/organizer/judging"
+                className="inline-flex items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:border-accent/50 hover:text-accent"
+              >
+                <Award className="h-4 w-4" />
+                Judging
+              </Link>
+              <Link
+                href="/check-in/live"
+                className="inline-flex items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:border-accent/50 hover:text-accent"
+              >
+                Live Check-in
+              </Link>
+              <Link
+                href="/organizer"
+                className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-bg hover:bg-accent-hover"
+              >
+                <Plus className="h-4 w-4" />
+                New event
+              </Link>
+            </div>
           }
         />
 
@@ -127,7 +155,7 @@ async function Organizer({
                       <span
                         className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider ${
                           event.published
-                            ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
+                            ? "border-emerald-600/25 bg-emerald-50 text-emerald-700"
                             : "border-line-strong bg-surface text-muted"
                         }`}
                       >
@@ -149,14 +177,41 @@ async function Organizer({
 
         {/* Event Form */}
         <section className="rounded-3xl border border-line bg-surface p-6 sm:p-8 space-y-6">
-          <h2 className="font-display text-2xl font-bold text-ink">
-            {selected ? "Edit event" : "Create an event"}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-2xl font-bold text-ink">
+              {selected ? "Edit event" : "Create an event"}
+            </h2>
+            {selected && (
+              <form action={cloneEvent.bind(null, selected.id)}>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-bg px-3.5 py-2 text-xs font-semibold text-ink hover:border-accent hover:text-accent"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  Duplicate Event
+                </button>
+              </form>
+            )}
+          </div>
           <EventForm
             key={selected ? JSON.stringify(selected) : "new"}
             event={selected}
           />
         </section>
+
+        {/* Multi-Round Timeline */}
+        {selected && (
+          <section className="rounded-3xl border border-line bg-surface p-6 sm:p-8 space-y-4">
+            <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-ink">
+              <Layers className="h-5 w-5 text-accent" />
+              Event Rounds &amp; Timeline
+            </h2>
+            <RoundsManager
+              eventId={selected.id}
+              rounds={roundsResult?.data ?? []}
+            />
+          </section>
+        )}
 
         {/* Certificates */}
         {selected && (
@@ -191,9 +246,36 @@ async function Organizer({
                 <Users className="h-5 w-5 text-accent" />
                 Attendance
               </h2>
-              <span className="rounded-full border border-line-strong bg-bg px-3 py-1 font-mono text-xs text-muted">
-                {attendance.count ?? 0} registered
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {!!attendance.data?.length && (
+                  <a
+                    href={`data:text/csv;charset=utf-8,${encodeURIComponent(
+                      [
+                        "Attendee,Email,Team,Checked In At",
+                        ...attendance.data.map((m) => {
+                          const reg = m.registrations as unknown as {
+                            team_name: string;
+                          } | null;
+                          return [
+                            `"${(m.name ?? "").replaceAll('"', '""')}"`,
+                            `"${(m.email ?? "").replaceAll('"', '""')}"`,
+                            `"${(reg?.team_name ?? "").replaceAll('"', '""')}"`,
+                            `"${m.checked_in_at ? eventDate(m.checked_in_at) : "Pending"}"`,
+                          ].join(",");
+                        }),
+                      ].join("\r\n")
+                    )}`}
+                    download={`${selected.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-attendance.csv`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-bg px-3 py-1.5 text-xs font-semibold text-ink hover:border-accent hover:text-accent"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Export CSV
+                  </a>
+                )}
+                <span className="rounded-full border border-line-strong bg-bg px-3 py-1 font-mono text-xs text-muted">
+                  {attendance.count ?? 0} registered
+                </span>
+              </div>
             </div>
 
             {attendance.error ? (
@@ -239,7 +321,7 @@ async function Organizer({
                             </td>
                             <td className="px-5 py-4">
                               {member.checked_in_at ? (
-                                <span className="inline-flex rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
+                                <span className="inline-flex rounded-full border border-emerald-600/25 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
                                   {eventDate(member.checked_in_at)}
                                 </span>
                               ) : (

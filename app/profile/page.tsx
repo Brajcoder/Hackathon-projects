@@ -4,6 +4,7 @@ import { EventShell } from "@/app/components/EventShell";
 import { requireStudent, eventDate } from "@/lib/events";
 import { SectionHeader } from "@/app/components/ui/SectionHeader";
 import { StatCard } from "@/app/components/ui/StatCard";
+import { BadgesGrid } from "@/app/components/ui/BadgesGrid";
 import { ProfileForm } from "./ProfileForm";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +49,15 @@ export default async function ProfilePage() {
           title={fullName}
           accent={`· ${roleLabel}`}
           description={meta.bio || "Manage your campus identity, skills, and verified event credentials."}
+          action={
+            <Link
+              href={`/u/${user.id}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-xs font-semibold text-ink hover:border-accent/50 hover:text-accent"
+            >
+              Public portfolio
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          }
         />
 
         <div className="grid gap-5 sm:grid-cols-3">
@@ -122,6 +132,16 @@ export default async function ProfilePage() {
                   ))}
                 </div>
               )}
+            </section>
+
+            <section className="rounded-3xl border border-line bg-surface p-6 space-y-4">
+              <h2 className="font-display text-lg font-bold text-ink">
+                Achievement Badges
+              </h2>
+              <BadgesGrid
+                eventsCount={registrations.length}
+                certificatesCount={certificates.length}
+              />
             </section>
 
             <section className="rounded-3xl border border-line bg-surface p-6 space-y-4">

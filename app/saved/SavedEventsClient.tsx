@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Bookmark, Sparkles } from "lucide-react";
 import { EventCard } from "@/app/components/ui/EventCard";
 
@@ -18,30 +18,31 @@ type EventItem = {
   dateLabel: string;
 };
 
+const emptySubscribe = () => () => {};
+
+function getSavedSnapshot(): string {
+  try {
+    return window.localStorage.getItem("eventhub_saved_events") || "[]";
+  } catch {
+    return "[]";
+  }
+}
+
 export function SavedEventsClient({ events }: { events: EventItem[] }) {
-  const [savedIds, setSavedIds] = useState<string[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const raw = useSyncExternalStore(
+    emptySubscribe,
+    getSavedSnapshot,
+    () => "[]"
+  );
+  const [now] = useState(() => Date.now());
 
-  useEffect(() => {
-    try {
-      const list = JSON.parse(
-        window.localStorage.getItem("eventhub_saved_events") || "[]"
-      ) as string[];
-      setSavedIds(list);
-    } catch {
-      setSavedIds([]);
-    } finally {
-      setLoaded(true);
-    }
-  }, []);
-
-  if (!loaded) {
-    return (
-      <div className="h-64 animate-pulse rounded-3xl border border-line bg-surface" />
-    );
+  let savedIds: string[] = [];
+  try {
+    savedIds = JSON.parse(raw) as string[];
+  } catch {
+    savedIds = [];
   }
 
-  const now = Date.now();
   const savedEvents = events
     .filter((event) => savedIds.includes(event.id))
     .sort(

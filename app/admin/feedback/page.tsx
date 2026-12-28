@@ -154,7 +154,7 @@ export default async function AdminFeedbackPage({
         {params.updated === "1" && (
           <p
             role="status"
-            className="rounded-2xl border border-emerald-400/35 bg-emerald-400/10 px-5 py-4 text-sm text-emerald-200"
+            className="rounded-2xl border border-emerald-600/25 bg-emerald-50 px-5 py-4 text-sm text-emerald-800"
           >
             Feedback visibility updated successfully.
           </p>
@@ -358,7 +358,7 @@ export default async function AdminFeedbackPage({
                       <span
                         className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider ${
                           item.status === "visible"
-                            ? "border-emerald-400/35 bg-emerald-400/10 text-emerald-300"
+                            ? "border-emerald-600/25 bg-emerald-50 text-emerald-700"
                             : "border-warning/35 bg-warning/10 text-warning"
                         }`}
                       >

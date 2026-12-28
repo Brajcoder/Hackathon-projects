@@ -269,7 +269,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
                     href={item.href}
                     className={`group flex flex-col justify-between rounded-2xl border p-6 transition-all duration-200 hover:-translate-y-1 ${
                       item.featured
-                        ? "border-accent/45 bg-accent/10 hover:bg-accent/15 hover:shadow-[0_20px_50px_-24px_rgba(201,250,131,0.35)]"
+                        ? "border-accent/45 bg-accent/10 hover:bg-accent/15 hover:shadow-[0_20px_50px_-24px_rgba(10,10,10,0.08)]"
                         : "border-line-strong bg-surface-elevated hover:border-accent/45"
                     }`}
                   >
@@ -556,7 +556,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
 
               <button
                 type="submit"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3.5 text-sm font-bold text-bg transition-all hover:bg-accent-hover hover:shadow-[0_12px_28px_-10px_rgba(201,250,131,0.5)] disabled:opacity-55"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3.5 text-sm font-bold text-bg transition-all hover:bg-accent-hover hover:shadow-[0_12px_28px_-10px_rgba(10,10,10,0.08)] disabled:opacity-55"
               >
                 {busy
                   ? "Please wait..."

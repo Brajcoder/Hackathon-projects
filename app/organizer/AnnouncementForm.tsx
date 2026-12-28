@@ -48,7 +48,7 @@ export function AnnouncementForm({ eventId }: { eventId: string }) {
             role="status"
             className={`text-xs font-medium ${
               message.startsWith("Announcement sent")
-                ? "text-emerald-300"
+                ? "text-emerald-700"
                 : "text-danger"
             }`}
           >

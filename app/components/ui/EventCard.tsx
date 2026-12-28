@@ -40,7 +40,7 @@ export function EventCard({
   rating,
 }: EventCardProps) {
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-all duration-300 hover:-translate-y-1.5 hover:border-accent/40 hover:shadow-[0_24px_60px_-24px_rgba(201,250,131,0.18)]">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-all duration-300 hover:-translate-y-1.5 hover:border-accent/40 hover:shadow-[0_24px_60px_-24px_rgba(10,10,10,0.08)]">
       {/* Image Header */}
       <Link
         href={`/events/${id}`}

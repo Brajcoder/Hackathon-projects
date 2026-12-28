@@ -127,7 +127,7 @@ export default async function LeaderboardPage() {
                   key={entry.email}
                   className={`relative overflow-hidden rounded-3xl border p-6 text-center ${
                     idx === 0
-                      ? "border-accent/50 bg-gradient-to-b from-accent/15 to-surface shadow-[0_24px_60px_-24px_rgba(201,250,131,0.3)]"
+                      ? "border-accent/50 bg-gradient-to-b from-accent/15 to-surface shadow-[0_24px_60px_-24px_rgba(10,10,10,0.08)]"
                       : "border-line bg-surface"
                   }`}
                 >
@@ -149,7 +149,7 @@ export default async function LeaderboardPage() {
                   </p>
                   <div className="mt-4 flex items-center justify-center gap-4 text-xs text-muted">
                     <span className="inline-flex items-center gap-1">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
                       {entry.attended} attended
                     </span>
                     <span className="inline-flex items-center gap-1">

@@ -18,6 +18,8 @@ import { eventDate, eventFields, uuid } from "@/lib/events";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { EventDetailActions } from "./EventDetailActions";
+import { CountdownTimer } from "@/app/components/ui/CountdownTimer";
+import { CalendarButton } from "@/app/components/ui/CalendarButton";
 
 export const dynamic = "force-dynamic";
 
@@ -49,7 +51,7 @@ export default async function EventDetailPage({
   const supabase = await createClient();
   const admin = createAdminClient();
 
-  const [eventRes, authRes, seatsRes, reviewsRes] = await Promise.all([
+  const [eventRes, authRes, seatsRes, reviewsRes, roundsRes] = await Promise.all([
     supabase
       .from("events")
       .select(eventFields)
@@ -64,6 +66,11 @@ export default async function EventDetailPage({
       .eq("event_id", id)
       .eq("status", "visible")
       .order("created_at", { ascending: false }),
+    supabase
+      .from("event_rounds")
+      .select("id,round_number,title,description,deadline,status")
+      .eq("event_id", id)
+      .order("round_number", { ascending: true }),
   ]);
 
   if (!eventRes.data) notFound();
@@ -176,6 +183,38 @@ export default async function EventDetailPage({
               </p>
             </section>
 
+            {/* Multi-Round Timeline */}
+            {Boolean(roundsRes.data?.length) && (
+              <section className="rounded-3xl border border-line bg-surface p-7 sm:p-8 space-y-5">
+                <h2 className="font-display text-2xl font-bold text-ink">
+                  Rounds &amp; Stages
+                </h2>
+                <div className="space-y-3">
+                  {(roundsRes.data ?? []).map((round) => (
+                    <div
+                      key={round.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-bg p-4"
+                    >
+                      <div>
+                        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-accent">
+                          Round {round.round_number}
+                        </span>
+                        <h3 className="font-display text-lg font-bold text-ink">
+                          {round.title}
+                        </h3>
+                        {round.description && (
+                          <p className="text-xs text-muted">{round.description}</p>
+                        )}
+                      </div>
+                      <span className="font-mono text-xs text-muted">
+                        Due {eventDate(round.deadline)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {/* Key Details & Timeline */}
             <section className="rounded-3xl border border-line bg-surface p-7 sm:p-8 space-y-5">
               <h2 className="font-display text-2xl font-bold text-ink">
@@ -232,7 +271,7 @@ export default async function EventDetailPage({
                   <span>Verified Certificate</span>
                 </div>
                 <div className="flex items-center gap-3 rounded-2xl border border-line bg-bg/50 p-4 text-xs text-ink">
-                  <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-300" />
+                  <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-700" />
                   <span>Leaderboard Points</span>
                 </div>
               </div>
@@ -351,12 +390,42 @@ export default async function EventDetailPage({
               ) : (
                 <Link
                   href={`/register?event=${event.id}`}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3.5 text-sm font-bold text-bg transition-all hover:bg-accent-hover hover:shadow-[0_12px_28px_-10px_rgba(201,250,131,0.5)]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3.5 text-sm font-bold text-bg transition-all hover:bg-accent-hover hover:shadow-[0_12px_28px_-10px_rgba(10,10,10,0.08)]"
                 >
                   {availableSeats === 0 ? "Join Waitlist" : "Register Now"}
                   <ArrowUpRight className="h-4 w-4" />
                 </Link>
               )}
+
+              {!closed && (
+                <CountdownTimer
+                  targetIso={event.registration_deadline}
+                  label="Registration closes in"
+                />
+              )}
+
+              <CalendarButton
+                title={event.title}
+                description={event.description}
+                venue={event.venue}
+                startsAt={event.starts_at}
+                endsAt={event.ends_at}
+              />
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <Link
+                  href={`/events/${event.id}/submissions`}
+                  className="rounded-xl border border-line bg-bg/60 px-3 py-2 text-center text-[11px] font-semibold text-ink hover:border-accent/40 hover:text-accent"
+                >
+                  Submissions
+                </Link>
+                <Link
+                  href={`/events/${event.id}/team-finder`}
+                  className="rounded-xl border border-line bg-bg/60 px-3 py-2 text-center text-[11px] font-semibold text-ink hover:border-accent/40 hover:text-accent"
+                >
+                  Team Finder
+                </Link>
+              </div>
 
               <p className="text-center text-xs text-muted">
                 Solo &amp; team registration supported · Free campus entry

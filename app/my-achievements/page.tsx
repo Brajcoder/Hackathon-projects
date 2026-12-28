@@ -84,14 +84,14 @@ export default async function MyAchievementsPage() {
               return (
                 <article
                   key={certificate.id}
-                  className="group flex flex-col justify-between rounded-2xl border border-line bg-gradient-to-br from-surface-elevated to-surface p-6 transition-all duration-300 hover:-translate-y-1 hover:border-accent/45 hover:shadow-[0_20px_50px_-24px_rgba(201,250,131,0.2)]"
+                  className="group flex flex-col justify-between rounded-2xl border border-line bg-gradient-to-br from-surface-elevated to-surface p-6 transition-all duration-300 hover:-translate-y-1 hover:border-accent/45 hover:shadow-[0_20px_50px_-24px_rgba(10,10,10,0.08)]"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-accent/30 bg-accent/10 text-accent">
                         <Award className="h-5 w-5" />
                       </div>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600/25 bg-emerald-50 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
                         <ShieldCheck className="h-3 w-3" />
                         Verified
                       </span>

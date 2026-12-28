@@ -57,13 +57,13 @@ export default async function VerifyCertificatePage({
 
           {certificate ? (
             <div className="space-y-6">
-              <div className="flex items-start gap-3 rounded-2xl border border-emerald-400/35 bg-emerald-400/10 p-5">
-                <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-emerald-300" />
+              <div className="flex items-start gap-3 rounded-2xl border border-emerald-600/25 bg-emerald-50 p-5">
+                <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-emerald-700" />
                 <div>
-                  <h2 className="font-display text-lg font-bold text-emerald-200">
+                  <h2 className="font-display text-lg font-bold text-emerald-800">
                     Certificate Verified
                   </h2>
-                  <p className="mt-0.5 text-xs text-emerald-200/80">
+                  <p className="mt-0.5 text-xs text-emerald-800">
                     This certificate is authentic and was issued through EventHub.
                   </p>
                 </div>

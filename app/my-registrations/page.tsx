@@ -124,7 +124,7 @@ async function Registrations({
         {params.cancelled === "1" && (
           <div
             role="status"
-            className="flex items-center gap-2.5 rounded-2xl border border-emerald-400/35 bg-emerald-400/10 px-5 py-4 text-sm text-emerald-200"
+            className="flex items-center gap-2.5 rounded-2xl border border-emerald-600/25 bg-emerald-50 px-5 py-4 text-sm text-emerald-800"
           >
             <CheckCircle2 className="h-4.5 w-4.5 shrink-0" />
             Your registration has been cancelled successfully.
@@ -239,7 +239,7 @@ async function Registrations({
                           waiting
                             ? "border-warning/35 bg-warning/10 text-warning"
                             : entry.status === "promoted"
-                              ? "border-emerald-400/35 bg-emerald-400/10 text-emerald-300"
+                              ? "border-emerald-600/25 bg-emerald-50 text-emerald-700"
                               : "border-line-strong bg-surface-elevated text-muted"
                         }`}
                       >
@@ -283,7 +283,7 @@ async function Registrations({
                     {entry.status === "promoted" && (
                       <div
                         role="status"
-                        className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-4 text-xs text-emerald-200"
+                        className="rounded-xl border border-emerald-600/25 bg-emerald-50 p-4 text-xs text-emerald-800"
                       >
                         Your waitlist entry has been promoted. Check your registration passes below.
                       </div>
@@ -390,7 +390,7 @@ async function Registrations({
                       key={registration.id}
                       className={`rounded-3xl border bg-surface p-6 sm:p-8 space-y-6 ${
                         isHighlighted
-                          ? "border-accent/55 shadow-[0_0_40px_-15px_rgba(201,250,131,0.3)]"
+                          ? "border-accent/55 shadow-[0_0_40px_-15px_rgba(10,10,10,0.08)]"
                           : "border-line"
                       }`}
                     >

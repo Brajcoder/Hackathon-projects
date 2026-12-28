@@ -147,7 +147,7 @@ async function MyFeedbackContent({
         {params.submitted === "1" && (
           <div
             role="status"
-            className="flex items-center gap-2.5 rounded-2xl border border-emerald-400/35 bg-emerald-400/10 px-5 py-4 text-sm text-emerald-200"
+            className="flex items-center gap-2.5 rounded-2xl border border-emerald-600/25 bg-emerald-50 px-5 py-4 text-sm text-emerald-800"
           >
             <CheckCircle2 className="h-4.5 w-4.5 shrink-0" />
             Feedback submitted successfully!
@@ -217,7 +217,7 @@ async function MyFeedbackContent({
                     <span
                       className={`inline-flex w-fit items-center rounded-full border px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${
                         existing
-                          ? "border-emerald-400/35 bg-emerald-400/10 text-emerald-300"
+                          ? "border-emerald-600/25 bg-emerald-50 text-emerald-700"
                           : "border-warning/35 bg-warning/10 text-warning"
                       }`}
                     >
@@ -315,7 +315,7 @@ async function MyFeedbackContent({
                               name="show_name"
                               value="on"
                               defaultChecked={existing.show_name}
-                              className="h-4 w-4 rounded border-line-strong accent-[#c9fa83]"
+                              className="h-4 w-4 rounded border-line-strong accent-[#e10600]"
                             />
                             <span>Show my name with this public review</span>
                           </label>
@@ -391,7 +391,7 @@ async function MyFeedbackContent({
                           type="checkbox"
                           name="show_name"
                           value="on"
-                          className="h-4 w-4 rounded border-line-strong accent-[#c9fa83]"
+                          className="h-4 w-4 rounded border-line-strong accent-[#e10600]"
                         />
                         <span>Show my name with this public review</span>
                       </label>

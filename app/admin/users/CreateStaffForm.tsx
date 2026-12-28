@@ -79,7 +79,7 @@ export function CreateStaffForm() {
           <p
             role="status"
             className={`text-xs font-medium ${
-              message.startsWith("Created ") ? "text-emerald-300" : "text-danger"
+              message.startsWith("Created ") ? "text-emerald-700" : "text-danger"
             }`}
           >
             {message}

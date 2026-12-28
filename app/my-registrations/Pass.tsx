@@ -47,7 +47,7 @@ export function Pass({
         <span
           className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider ${
             checkedIn
-              ? "border-emerald-400/35 bg-emerald-400/10 text-emerald-300"
+              ? "border-emerald-600/25 bg-emerald-50 text-emerald-700"
               : "border-accent/35 bg-accent/10 text-accent"
           }`}
         >

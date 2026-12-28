@@ -128,7 +128,7 @@ export function ProfileForm(props: Props) {
             role="status"
             className={`text-xs font-medium ${
               message.includes("successfully")
-                ? "text-emerald-300"
+                ? "text-emerald-700"
                 : "text-danger"
             }`}
           >

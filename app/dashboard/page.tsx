@@ -273,7 +273,7 @@ async function Events({
       <div className="space-y-12">
         {/* HERO BANNER */}
         <HeroEntrance>
-          <section className="relative overflow-hidden rounded-3xl border border-line bg-[radial-gradient(ellipse_65%_80%_at_92%_20%,rgba(201,250,131,0.14),transparent_60%),linear-gradient(135deg,#151e18_0%,#0f1511_100%)] p-8 sm:p-12">
+          <section className="relative overflow-hidden rounded-2xl border border-ink/15 bg-surface p-8 sm:p-12">
             <div className="bg-grid-pattern pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_left,#000,transparent_75%)]" />
 
             <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
@@ -298,7 +298,7 @@ async function Events({
                 <div className="mt-7 flex flex-wrap items-center gap-3">
                   <a
                     href="#events"
-                    className="group inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-bg transition-all hover:bg-accent-hover hover:shadow-[0_12px_28px_-10px_rgba(201,250,131,0.5)]"
+                    className="group inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-bg transition-all hover:bg-accent-hover hover:shadow-[0_12px_28px_-10px_rgba(10,10,10,0.08)]"
                   >
                     Browse opportunities
                     <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />

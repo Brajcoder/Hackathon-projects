@@ -28,7 +28,7 @@ export function CopyCertificateCode({ code }: { code: string }) {
       >
         {copied ? (
           <>
-            <Check className="h-4 w-4 text-emerald-300" />
+            <Check className="h-4 w-4 text-emerald-700" />
             Copied!
           </>
         ) : (

@@ -308,14 +308,14 @@ async function Registration({
 
         {/* Registration Action */}
         {registration?.data ? (
-          <section className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-emerald-400/35 bg-emerald-400/10 p-7 sm:flex-row sm:items-center">
+          <section className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-emerald-600/25 bg-emerald-50 p-7 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-300" />
+              <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-700" />
               <div>
                 <h2 className="font-display text-2xl font-bold text-ink">
                   You&apos;re registered!
                 </h2>
-                <p className="text-sm text-emerald-200/85">
+                <p className="text-sm text-emerald-800">
                   Your QR passes are ready to view and download.
                 </p>
               </div>

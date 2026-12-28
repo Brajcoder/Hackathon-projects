@@ -248,7 +248,7 @@ export function EventForm({ event }: { event?: Event }) {
             type="checkbox"
             name="published"
             defaultChecked={event?.published}
-            className="h-4 w-4 rounded border-line-strong accent-[#c9fa83]"
+            className="h-4 w-4 rounded border-line-strong accent-[#e10600]"
           />
           Published on the event dashboard
         </label>
@@ -258,7 +258,7 @@ export function EventForm({ event }: { event?: Event }) {
             role="status"
             className={`rounded-xl border px-4 py-3 text-xs ${
               message === "Event saved."
-                ? "border-emerald-400/35 bg-emerald-400/10 text-emerald-200"
+                ? "border-emerald-600/25 bg-emerald-50 text-emerald-800"
                 : "border-warning/35 bg-warning/10 text-warning"
             }`}
           >

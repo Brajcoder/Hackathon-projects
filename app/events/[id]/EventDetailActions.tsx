@@ -82,7 +82,7 @@ export function EventDetailActions({
       >
         {copied ? (
           <>
-            <Check className="h-3.5 w-3.5 text-emerald-300" />
+            <Check className="h-3.5 w-3.5 text-emerald-700" />
             Copied link
           </>
         ) : (

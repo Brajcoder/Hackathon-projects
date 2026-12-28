@@ -1,39 +1,39 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-bg: #0b0f0d;
-  --color-surface: #131915;
-  --color-surface-elevated: #1a221d;
-  --color-surface-light: #202923;
-  --color-line: #28332b;
-  --color-line-strong: #37463b;
-  --color-ink: #f3f6f0;
-  --color-muted: #98a59b;
-  --color-accent: #c9fa83;
-  --color-accent-hover: #dcffad;
-  --color-accent-dark: #23381f;
-  --color-danger: #ff8f82;
-  --color-warning: #f5c04f;
-  --font-display: var(--font-display), "Bricolage Grotesque", system-ui, sans-serif;
-  --font-sans: var(--font-sans), "Plus Jakarta Sans", system-ui, sans-serif;
+  --color-bg: #ffffff;
+  --color-surface: #f7f7f5;
+  --color-surface-elevated: #efefec;
+  --color-surface-light: #e8e8e4;
+  --color-line: #e2e2de;
+  --color-line-strong: #c7c7c2;
+  --color-ink: #0a0a0a;
+  --color-muted: #5c5c58;
+  --color-accent: #e10600;
+  --color-accent-hover: #b80500;
+  --color-accent-dark: #fce8e8;
+  --color-danger: #c81e1e;
+  --color-warning: #b45309;
+  --font-display: var(--font-display), "Archivo", system-ui, sans-serif;
+  --font-sans: var(--font-sans), "DM Sans", system-ui, sans-serif;
   --font-mono: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
 }
 
 /* =========================================
-   EVENTHUB - GLOBAL THEME
+   EVENTHUB - SWISS MINIMAL THEME
 ========================================= */
 
 :root {
-  --bg: #0b0f0d;
-  --surface: #131915;
-  --surface-light: #1f2822;
-  --line: #28332b;
-  --text: #f3f6f0;
-  --muted: #98a59b;
-  --accent: #c9fa83;
-  --accent-dark: #23381f;
-  --danger: #ff8f82;
-  --radius: 18px;
+  --bg: #ffffff;
+  --surface: #f7f7f5;
+  --surface-light: #efefec;
+  --line: #e2e2de;
+  --text: #0a0a0a;
+  --muted: #5c5c58;
+  --accent: #e10600;
+  --accent-dark: #fce8e8;
+  --danger: #c81e1e;
+  --radius: 10px;
 }
 
 @layer base {
@@ -79,22 +79,22 @@
   h2,
   h3 {
     font-family: var(--font-display), system-ui, sans-serif;
-    line-height: 1.15;
+    line-height: 1.08;
     letter-spacing: -.035em;
   }
 
   ::selection {
     background: var(--accent);
-    color: #0b0f0d;
+    color: #ffffff;
   }
 }
 
-/* Subtle architectural grid background & animations */
+/* Swiss architectural hairline grid */
 .bg-grid-pattern {
   background-image:
-    linear-gradient(to right, rgba(201, 250, 131, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(201, 250, 131, 0.045) 1px, transparent 1px);
-  background-size: 56px 56px;
+    linear-gradient(to right, rgba(10, 10, 10, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(10, 10, 10, 0.055) 1px, transparent 1px);
+  background-size: 64px 64px;
 }
 
 @keyframes marquee {
