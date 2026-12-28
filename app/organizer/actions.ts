@@ -225,3 +225,46 @@ export async function issueCertificates(
     ? `Successfully issued ${data} certificate(s)!`
     : "No new certificates issued. Check attendance or previously issued certificates.";
 }
+
+export async function sendEventAnnouncement(
+  eventId: string,
+  _prevState: string,
+  form: FormData
+): Promise<string> {
+  const { supabase, user, role } = await requireStaff(true);
+
+  if (!uuid.test(eventId)) return "Invalid event selected.";
+
+  const title = String(form.get("title") ?? "").trim();
+  const message = String(form.get("message") ?? "").trim();
+
+  if (title.length < 3 || title.length > 120) {
+    return "Title must be between 3 and 120 characters.";
+  }
+  if (message.length < 5 || message.length > 500) {
+    return "Message must be between 5 and 500 characters.";
+  }
+
+  const { data: event } = await supabase
+    .from("events")
+    .select("id,created_by")
+    .eq("id", eventId)
+    .maybeSingle();
+
+  if (!event) return "Event not found.";
+
+  if (role !== "admin" && event.created_by !== user.id) {
+    return "You are not authorized to announce updates for this event.";
+  }
+
+  await notifyEventRegistrants({
+    eventId,
+    title,
+    message,
+    type: "event",
+    link: `/events/${eventId}`,
+  });
+
+  revalidatePath("/notifications");
+  return "Announcement sent to all active registrants!";
+}
